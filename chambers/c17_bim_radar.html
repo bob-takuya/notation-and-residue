@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>各国BIM規格の比較 — 軸・採点・単位の三つの手</title>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+  --panel:#16161a; --panel2:#111114; --line:#2a2a2e;
+  /* 単位別ヒュー（暗い紙に沈む彩度） */
+  --uk:#c98a3c; --sg:#d95a3c; --fi:#6f9fd8; --no:#5f7fb8; --se:#7f8fd0; --de:#8a8f9c; --us:#7ca87c; --jp:#cfc8b8;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  -webkit-font-smoothing:antialiased; line-height:1.7; padding:0 0 60px;
+}
+.art-mono{font-family:"SFMono-Regular",Menlo,monospace}
+.art-sans{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+
+/* depth bar */
+#art-top{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 18px; font-size:11px; border-bottom:1px solid var(--line);
+  position:sticky; top:0; background:rgba(14,14,16,.92); backdrop-filter:blur(4px); z-index:20;
+}
+#art-depth{display:flex; gap:5px; align-items:center; color:var(--muted)}
+.art-dot{width:9px;height:9px;border-radius:50%;border:1px solid var(--residue);display:inline-block}
+.art-dot.on{background:var(--shu);border-color:var(--shu);box-shadow:0 0 7px rgba(217,90,60,.6)}
+#art-up{color:var(--muted);text-decoration:none;border:1px solid var(--line);padding:3px 10px;border-radius:5px}
+#art-up:hover{color:var(--ink);border-color:var(--shu)}
+
+.art-wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+header.art-h{padding:34px 0 6px}
+header.art-h .art-kick{font-size:12px;color:var(--shu);letter-spacing:.22em;font-family:"SFMono-Regular",Menlo,monospace;margin-bottom:12px}
+header.art-h h1{font-size:27px;margin:0 0 8px;letter-spacing:.03em;font-weight:600}
+header.art-h p{font-size:14px;color:var(--muted);margin:8px 0;max-width:840px}
+header.art-h b{color:var(--ink);font-weight:600}
+header.art-h .art-em{color:var(--shu)}
+
+/* preset positions */
+.art-stance{margin:22px 0 8px}
+.art-stance-lab{font-size:11px;color:var(--residue);letter-spacing:.14em;font-family:"SFMono-Regular",Menlo,monospace;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.art-stance-lab::before{content:"";width:8px;height:8px;background:var(--shu);border-radius:1px;transform:rotate(45deg);display:inline-block}
+.art-presets{display:flex;flex-wrap:wrap;gap:8px}
+.art-preset{background:var(--panel);border:1px solid var(--line);color:var(--muted);
+  padding:8px 13px;border-radius:8px;font-size:12.5px;cursor:pointer;
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;letter-spacing:.02em;
+  transition:border-color .15s,color .15s,background .15s}
+.art-preset:hover{color:var(--ink);border-color:var(--muted)}
+.art-preset.on{background:var(--shu);border-color:var(--shu);color:#141410;font-weight:700}
+.art-preset.loc.on{background:var(--boku);border-color:var(--boku);color:#141410}
+.art-stance-note{font-size:12.5px;color:var(--boku);margin-top:11px;min-height:20px;
+  border-left:2px solid var(--shu);padding-left:12px;line-height:1.6;max-width:860px}
+
+/* scoring lens (second politics) */
+.art-lens{margin:16px 0 2px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.art-lens-lab{font-size:11px;color:var(--residue);letter-spacing:.14em;
+  font-family:"SFMono-Regular",Menlo,monospace;display:flex;align-items:center;gap:8px}
+.art-lens-lab::before{content:"";width:8px;height:8px;background:var(--ai);border-radius:50%;display:inline-block}
+.art-lensbtn{background:var(--panel);border:1px solid var(--line);color:var(--muted);
+  padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer;
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+.art-lensbtn:hover{color:var(--ink);border-color:var(--muted)}
+.art-lensbtn.on{background:var(--ai);border-color:var(--ai);color:#0b0e12;font-weight:700}
+.art-lens-note{flex-basis:100%;font-size:12px;color:var(--boku);border-left:2px solid var(--ai);
+  padding-left:12px;line-height:1.6;margin-top:6px;max-width:860px}
+
+/* main two-column */
+.art-main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:22px;margin-top:18px}
+@media(max-width:860px){.art-main{grid-template-columns:1fr}}
+.art-panel{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:14px 15px}
+.art-panel-t{font-size:11px;color:var(--residue);letter-spacing:.14em;font-family:"SFMono-Regular",Menlo,monospace;margin-bottom:4px}
+
+/* radar */
+.art-radarbox{overflow-x:auto}
+svg#art-radar{display:block;width:100%;height:auto;min-width:0}
+.art-ring{fill:none;stroke:var(--line);stroke-width:1}
+.art-ring.o{stroke:#33333a}
+.art-spoke{stroke:#2c2c31;stroke-width:1}
+.art-axlab{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;fill:var(--muted);cursor:pointer}
+.art-axlab.hot{fill:var(--ink);font-weight:700}
+.art-axlab.off{fill:var(--residue);opacity:.45;text-decoration:line-through}
+.art-axcode{font-family:"SFMono-Regular",Menlo,monospace;fill:var(--residue)}
+.art-axcode.loc{fill:rgba(217,90,60,.72)}
+.art-rlab{font-family:"SFMono-Regular",Menlo,monospace;fill:#4a4a50}
+.art-poly{stroke-width:2;fill-opacity:.14;transition:opacity .15s;cursor:pointer}
+.art-poly.dim{opacity:.14}
+.art-vtx{transition:opacity .15s}
+.art-vtx.dim{opacity:.12}
+
+/* country chips */
+.art-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.art-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);
+  border-radius:20px;padding:5px 12px 5px 9px;font-size:12px;cursor:pointer;color:var(--muted);
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;user-select:none;
+  transition:border-color .15s,color .15s,opacity .15s}
+.art-chip .art-sw{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+.art-chip.off{opacity:.4}
+.art-chip:hover{color:var(--ink)}
+.art-chip.nordic{border-style:dashed}
+.art-chipnote{font-size:11px;color:var(--residue);margin-top:9px;line-height:1.55;max-width:520px}
+.art-chipnote b{color:var(--boku);font-weight:600}
+
+/* ranking board */
+.art-rank{margin-top:2px}
+.art-rank-row{display:grid;grid-template-columns:26px 128px 1fr 44px;align-items:center;gap:9px;
+  padding:6px 0;border-bottom:1px dashed #232327;
+  transition:transform .5s cubic-bezier(.2,.7,.2,1);}
+.art-rank-no{font-family:"SFMono-Regular",Menlo,monospace;font-size:15px;color:var(--residue);text-align:right}
+.art-rank-row.top .art-rank-no{color:var(--shu)}
+.art-rank-row.last .art-rank-no{color:var(--ai)}
+.art-rank-nm{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:13px;
+  display:flex;align-items:center;gap:8px;color:var(--ink)}
+.art-rank-nm .art-sw{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.art-rank-nm .art-sub{color:var(--residue);font-size:10px;font-family:"SFMono-Regular",Menlo,monospace}
+.art-bartrack{height:15px;background:#1b1b1f;border-radius:3px;overflow:hidden;position:relative}
+.art-barfill{height:100%;border-radius:3px;transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.art-rank-v{font-family:"SFMono-Regular",Menlo,monospace;font-size:12.5px;color:var(--muted);text-align:right}
+.art-rank-flag{margin-left:6px;font-size:9px;font-family:"SFMono-Regular",Menlo,monospace;letter-spacing:.08em}
+.art-rank-flag.t{color:var(--shu)}
+.art-rank-flag.l{color:var(--ai)}
+.art-relab{font-family:"SFMono-Regular",Menlo,monospace;font-size:8.5px;color:var(--ai);margin-left:5px;
+  border:1px solid rgba(111,159,216,.5);border-radius:3px;padding:0 4px;letter-spacing:.04em}
+.art-verdict{margin-top:13px;font-size:12.5px;color:var(--muted);line-height:1.65;
+  background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:11px 13px}
+.art-verdict b.win{color:var(--shu)}
+.art-verdict b.lose{color:var(--ai)}
+
+/* matrix */
+.art-matrix-wrap{margin-top:26px}
+.art-mtitle{font-size:13px;letter-spacing:.05em;color:var(--ink);margin:0 0 4px;
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-weight:600}
+.art-msub{font-size:12px;color:var(--muted);margin:0 0 12px;max-width:860px}
+.art-tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+table.art-tbl{border-collapse:collapse;width:100%;min-width:960px}
+table.art-tbl th,table.art-tbl td{padding:0;text-align:center;border:1px solid #202024}
+table.art-tbl thead th{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  font-size:11.5px;color:var(--muted);font-weight:400;padding:9px 6px;cursor:pointer;
+  background:var(--panel2);position:relative;transition:color .15s,background .15s}
+table.art-tbl thead th .ax-c{display:block;font-family:"SFMono-Regular",Menlo,monospace;font-size:9.5px;color:var(--residue);margin-bottom:2px;letter-spacing:.08em}
+table.art-tbl thead th:hover{color:var(--ink);background:#1a1a1f}
+table.art-tbl thead th.off{opacity:.4}
+table.art-tbl thead th.off .ax-c{text-decoration:line-through}
+table.art-tbl thead th.corner{cursor:default;background:var(--panel)}
+table.art-tbl thead th.corner:hover{background:var(--panel)}
+table.art-tbl thead th.gloc{border-left:2px solid rgba(217,90,60,.5)}
+/* group caption row */
+table.art-tbl tr.grp-row th{cursor:default;font-family:"SFMono-Regular",Menlo,monospace;font-size:9.5px;
+  letter-spacing:.06em;padding:6px 4px;background:var(--panel)}
+table.art-tbl tr.grp-row th:hover{background:var(--panel)}
+table.art-tbl tr.grp-row th.grp-open{color:var(--ai)}
+table.art-tbl tr.grp-row th.grp-loc{color:var(--shu);border-left:2px solid rgba(217,90,60,.5)}
+table.art-tbl tbody th{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  font-size:12.5px;font-weight:600;color:var(--ink);text-align:left;padding:8px 11px;background:var(--panel2);white-space:nowrap}
+table.art-tbl tbody th .art-sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:7px;vertical-align:0}
+table.art-tbl tbody th .art-cc{font-family:"SFMono-Regular",Menlo,monospace;font-size:9.5px;color:var(--residue);margin-left:6px}
+td.art-td{font-family:"SFMono-Regular",Menlo,monospace;font-size:13px;color:var(--ink);height:40px;transition:opacity .15s}
+td.art-td.off{opacity:.22}
+td.art-td.gloc{border-left:2px solid rgba(217,90,60,.25)}
+td.art-td .mv{position:relative;z-index:1}
+td.art-mean{background:var(--panel);font-family:"SFMono-Regular",Menlo,monospace;font-size:12px;color:var(--muted);padding:7px 6px}
+td.art-mean b{color:var(--ink)}
+
+/* reading cards */
+.art-grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+@media(max-width:760px){.art-grid2{grid-template-columns:1fr}}
+.art-card{border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:15px 17px}
+.art-card.wide{margin-top:16px}
+.art-card h3{font-size:12.5px;margin:0 0 9px;letter-spacing:.05em;color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-weight:600;
+  display:flex;align-items:center;gap:8px}
+.art-card h3 .art-lin{width:9px;height:9px;border-radius:2px;display:inline-block}
+.art-card p{font-size:12.5px;color:var(--muted);margin:7px 0}
+.art-card p b{color:var(--ink);font-weight:600}
+.art-card .shu{color:var(--shu)} .art-card .ai{color:var(--ai)} .art-card .boku{color:var(--boku)}
+
+footer.art-f{max-width:1120px;margin:26px auto 0;padding:16px 18px 0;border-top:1px solid var(--line);
+  font-size:11.5px;color:var(--residue);line-height:1.7}
+footer.art-f .art-mono{color:var(--muted)}
+footer.art-f a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--residue)}
+
+/* tooltip */
+#art-tip{position:fixed;pointer-events:none;z-index:50;max-width:260px;
+  background:#08080a;border:1px solid var(--shu);border-radius:8px;padding:9px 12px;
+  font-size:12px;line-height:1.55;opacity:0;transition:opacity .1s;box-shadow:0 8px 26px rgba(0,0,0,.6)}
+#art-tip .cf{font-family:"SFMono-Regular",Menlo,monospace;font-size:11px;letter-spacing:.05em}
+#art-tip .v{font-family:"SFMono-Regular",Menlo,monospace;color:var(--ink);font-size:19px;margin-top:3px}
+#art-tip .d{color:var(--muted);margin-top:4px;font-size:11.5px}
+</style>
+
+<div id="art-top">
+  <div id="art-depth" class="art-sans">
+    <span>深度</span>
+    <span class="art-dot"></span><span class="art-dot"></span>
+    <span class="art-dot"></span><span class="art-dot on"></span>
+    <span class="art-dot"></span>
+    <span style="margin-left:6px">層3／個・残余</span>
+  </div>
+  <a id="art-up" class="art-sans" href="../index.html">▲ 浮上</a>
+</div>
+
+<div class="art-wrap">
+  <header class="art-h">
+    <div class="art-kick">C17 · BIM STANDARDS RADAR · 8 UNITS × 9 AXES × 2 LENSES</div>
+    <h1>各国BIM規格の比較 ── 序列を作るのは規格ではなく、測る側の三つの手</h1>
+    <p>英・シンガポール・北欧三国・独・米・日を、<b>9つの測定軸</b>でレーダーに重ねる。だが「どの規格が優れているか」という問いに、<span class="art-em">中立な答えは存在しない</span>。序列は規格の性質ではなく、<b>測る側が引く三つの線</b>が生む効果である。</p>
+    <p><b>第一の手＝軸の選択。</b>審査自動化を善とすればシンガポールが、openBIMを善とすれば北欧が頂点に立つ。<b>しかもその軸メニュー〈A1〜A6〉自体が、ISO 19650／openBIMという西欧・北欧が「善」を定義した献立である。</b>そこで本ページは、合意形成・図面文化整合・過少指定の許容という<b>非西欧的な対抗軸〈B1〜B3〉</b>を同じ卓に並べた。献立を書き換えれば、これまで最下位だった<span class="art-em">日本が頂点に立つ</span>。</p>
+    <p><b>第二の手＝採点。</b>同じ軸でも、日本のスコアを別基準で採点し直せば順位が動く（下の「採点レンズ」）。採点という写像そのものが、軸選択と同格の政治だ。<b>第三の手＝単位の切り方。</b>「北欧」を一国と数えるか三国に割るかで、首位さえ北欧の内側で割れる。──これらは本研究の <b>T3〈配分の政治〉</b> を比較表それ自体で演じる装置だ。ただし正直に付け加えれば、<b>反転するのはおもに両極であり、中位の国は動きにくい</b>。それもまた、この献立の帰結である。</p>
+  </header>
+
+  <!-- preset stances -->
+  <div class="art-stance art-sans">
+    <div class="art-stance-lab">第一の手 ── 軸を選ぶ（束ね方＝スキーマ）</div>
+    <div class="art-presets" id="art-presets"></div>
+    <div class="art-stance-note" id="art-stancenote"></div>
+  </div>
+
+  <!-- scoring lens -->
+  <div class="art-lens art-sans">
+    <span class="art-lens-lab">第二の手 ── 採点する（同じ卓で数字を書き直す）</span>
+    <button class="art-lensbtn on" data-lens="openbim">openBIM基準で採点</button>
+    <button class="art-lensbtn" data-lens="local">日本を在地基準で再採点</button>
+    <span class="art-lens-note" id="art-lensnote"></span>
+  </div>
+
+  <div class="art-main">
+    <!-- radar -->
+    <div class="art-panel">
+      <div class="art-panel-t art-sans">レーダー ── 有効な軸だけで空間が組み直される</div>
+      <div class="art-radarbox">
+        <svg id="art-radar" viewBox="0 0 460 440" preserveAspectRatio="xMidYMid meet" role="img" aria-label="各国BIM規格レーダーチャート"></svg>
+      </div>
+      <div class="art-chips" id="art-chips"></div>
+      <div class="art-chipnote art-sans" id="art-chipnote"></div>
+    </div>
+
+    <!-- ranking -->
+    <div class="art-panel">
+      <div class="art-panel-t art-sans">序列 ── 有効な軸の平均でランクづけ（生きて並び替わる）</div>
+      <div class="art-rank" id="art-rank"></div>
+      <div class="art-verdict art-sans" id="art-verdict"></div>
+    </div>
+  </div>
+
+  <!-- matrix -->
+  <div class="art-matrix-wrap">
+    <div class="art-mtitle art-sans">マトリクス ── 生の順序尺度（列見出しをクリックで軸を切替）</div>
+    <p class="art-msub art-sans">セルの明度はスコアの高さ。斜線の列＝いま無効化された軸。同じ数字の集合でも、<b>どの列を足し合わせるか</b>で右端の平均が入れ替わる。左の献立〈A1〜A6〉はopenBIM側の語彙、右の献立〈B1〜B3〉は非西欧の対抗軸だ。数字は嘘をつかない。嘘をつくのは<b>数字の選び方と、数字の書き方</b>である。</p>
+    <div class="art-tablebox">
+      <table class="art-tbl art-sans" id="art-tbl"></table>
+    </div>
+  </div>
+
+  <!-- reading -->
+  <div class="art-grid2">
+    <div class="art-card art-sans">
+      <h3><span class="art-lin" style="background:var(--shu)"></span>軸は中立を装う ── 献立を誰が書いたか</h3>
+      <p><b>「客観的な比較」</b>という言葉が最も政治的だ。全軸を等しく重くする<span class="shu">〈均等〉</span>でさえ、「この軸を選び、他を選ばなかった」を隠す。<b>しかも A1〜A6 という献立自体が、ISO 19650／openBIM という特定の陣営が「善」を定義した尺度</b>である。合意形成や過少指定の許容〈B1〜B3〉を卓に足せば、頂点は北欧から日本へ移る。</p>
+      <p>ピコンが言うように、規格＝<b>非物質的インフラ</b>は物質と同じく政治的だ。測定軸はその政治が最も見えにくい形をとった場所であり、<b>軸を書く手</b>は、しばしば軸を選ぶ手よりも深く隠れている。</p>
+    </div>
+    <div class="art-card art-sans">
+      <h3><span class="art-lin" style="background:var(--ai)"></span>最下位＝残余の担い手</h3>
+      <p>レーダーの最外周に届かない国が、その軸配置における<b>残余の受け皿</b>になる。<span class="ai">義務化度</span>だけなら米国が、openBIMの献立では日本が沈む。だが日本の<b>IFC「参考扱い」</b>は、劣位ではなく<b>制度設計を明示化した選択</b>でもある。</p>
+      <p>誰を最下位に置くかは〈残余をどの身体に負わせるか〉という<b>配分の政治（T3）</b>と響き合う。ただし右端の平均は記述長 <b>L(D|M)</b> を実際に計算した量ではない ── 有効軸の単純平均にすぎず、ここでは形式記号を厳密な計量としてではなく<b>比喩</b>として借りている。数式の外套を脱がせても、配分が政治であることは変わらない。</p>
+    </div>
+  </div>
+
+  <div class="art-card wide art-sans">
+    <h3><span class="art-lin" style="background:var(--boku)"></span>第三の手 ── 「北欧」という束の切り方</h3>
+    <p>この表は当初、「北欧」を<b>フィンランド・ノルウェー・スウェーデン</b>の三国を束ねた<b>一単位</b>として、単独国家と競わせていた。束ねれば分類・IFC・先行性で満点を独占し、構造的に首位を取りやすい。<b>単位の取り方も、軸選択と同じく序列を作る政治である。</b>比較の政治を暴く装置が、無自覚に単位の政治を行使していたことになる。</p>
+    <p>そこで束を三国に割った。すると首位は北欧の内側で割れ、分類では<b>スウェーデン（CoClass）</b>が、IFC・先行性では<b>フィンランド</b>が抜ける。「誰と誰を一人と数えるか」という線引きが、比較の前提として最初に効いている ── この装置自身もまた、その線を引かずには一枚の絵を描けない。チップの北欧三国は<span class="boku">破線</span>で示した。</p>
+  </div>
+
+  <footer class="art-f">
+    <span class="art-mono">出典</span> ／ 一次規格文献に拠る ── 英 UK BIM Framework（ISO 19650-1/2） / シンガポール CORENET X・IFC-SG（2025.10義務化） / フィンランド COBIM 2007 / ノルウェー Statsbygg BIM Manual 2008 / スウェーデン CoClass / 独 Stufenplan Digitales Planen und Bauen（2020） / 米 NBIMS-US v3・GSA BIM Guide / 日 建築確認BIM（2026図面→2029データ、IFCは当面参考）。
+    <br><span class="art-mono">注1</span> 数値は2026年調査時点の<b>順序尺度</b>（0–100への粗い写像）であり、絶対量ではない。写像そのものが本装置の主題であって、値の精度は主題ではない。
+    <br><span class="art-mono">注2</span> <b>A1〜A6</b> は ISO 19650／openBIM の語彙で書かれた献立、<b>B1〜B3</b> はそれに対する非西欧的な対抗軸として本ページ内で定義した。記述長 L(M) などの実測軸は本ページでは計算せず、上記の通り<b>比喩</b>として言及するにとどめる。ここで示すのは値そのものではなく、<b>軸選択・採点・単位の切り方が序列を生む構造</b>である。
+  </footer>
+</div>
+
+<div id="art-tip"></div>
+
+<script>
+(function(){
+"use strict";
+var SVGNS="http://www.w3.org/2000/svg";
+
+/* ---------- axes: A1-A6 = openBIM献立 / B1-B3 = 非西欧の対抗軸 ---------- */
+var AX=[
+ {c:"A1", key:"mandate", name:"義務化度",   desc:"制度的な強制力の強さ",                     lin:"shu",  grp:"open"},
+ {c:"A2", key:"autochk", name:"審査自動化", desc:"機械可読な自動コードチェックの度合い",     lin:"shu",  grp:"open"},
+ {c:"A3", key:"classif", name:"分類体系",   desc:"部材分類（Uniclass/CCI/OmniClass）の成熟", lin:"boku", grp:"open"},
+ {c:"A4", key:"ifc",     name:"IFC準拠",    desc:"openBIM/IFCへの準拠度",                    lin:"ai",   grp:"open"},
+ {c:"A5", key:"open",    name:"オープン度", desc:"開かれた標準か、局所拡張・独自か",         lin:"ai",   grp:"open"},
+ {c:"A6", key:"lead",    name:"先行性",     desc:"導入の早さ・制度の成熟度",                 lin:"boku", grp:"open"},
+ {c:"B1", key:"consen",  name:"合意形成",   desc:"関係者の合意に基づく制度運用の厚み（非西欧的対抗軸）", lin:"boku", grp:"loc"},
+ {c:"B2", key:"drawfit", name:"図面整合",   desc:"既存の図面・実務文化との接続（非西欧的対抗軸）",       lin:"boku", grp:"loc"},
+ {c:"B3", key:"under",   name:"過少指定",   desc:"情報を過剰に指定しない運用の自由度（非西欧的対抗軸）", lin:"boku", grp:"loc"}
+];
+var NAX=AX.length;
+
+/* ---------- units (scores per axis order above) ---------- */
+/* 北欧は当初「一単位」で束ねられていたものを、フィンランド/ノルウェー/スウェーデンに分解した */
+var CO=[
+ {id:"UK", name:"英国",         sub:"UK BIM Framework / ISO 19650", raw:"#c98a3c", v:[85,30,90,65,70,80, 40,45,35]},
+ {id:"SG", name:"シンガポール", sub:"CORENET X / IFC-SG",           raw:"#d95a3c", v:[90,100,55,95,60,65, 25,30,20]},
+ {id:"FI", name:"フィンランド", sub:"COBIM 2007",         nordic:true, raw:"#6f9fd8", v:[70,45,85,100,95,100, 55,50,45]},
+ {id:"NO", name:"ノルウェー",   sub:"Statsbygg 2008",     nordic:true, raw:"#5f7fb8", v:[68,40,80,95,90,92, 60,48,42]},
+ {id:"SE", name:"スウェーデン", sub:"CoClass",            nordic:true, raw:"#7f8fd0", v:[65,42,100,85,88,80, 58,55,40]},
+ {id:"DE", name:"ドイツ",       sub:"Stufenplan 2020",              raw:"#8a8f9c", v:[60,35,50,75,70,55, 50,60,45]},
+ {id:"US", name:"米国",         sub:"NBIMS-US / GSA",               raw:"#7ca87c", v:[35,25,85,55,55,75, 45,55,60]},
+ /* 日本: openBIMレンズ = v / 在地レンズ = vAlt（低点だったA1-A6を、意図した選択として採点し直す） */
+ {id:"JP", name:"日本",         sub:"建築確認BIM 2026→2029",        raw:"#cfc8b8", v:[45,30,40,30,45,30, 90,95,85],
+                                                                                    vAlt:[75,40,58,58,62,50, 90,95,85]}
+];
+
+/* ---------- preset stances (第一の手) ---------- */
+var PRESET=[
+ {id:"even6", label:"openBIMの献立 ── A1〜A6を均等", axes:[0,1,2,3,4,5],
+   note:"「あらゆる観点を等しく」に見えて、この <b>A1〜A6 という献立自体が openBIM 側の尺度</b>だ。総合すれば <b>北欧（フィンランド）</b> が首位、<b>日本</b> が最下位に落ちる。中立を装う立場こそ、献立の出所を最も深く隠している。"},
+ {id:"auto", label:"審査自動化こそ正義", axes:[0,1],
+   note:"「法が機械で読めることが善」とすれば、<b>シンガポール</b> が圧倒的な頂点に立つ。だが同じ立場は <b>米国</b> を最下位へ突き落とす ── 分散・合意ベースの制度は、この軸では沈黙として現れる。"},
+ {id:"open", label:"openBIMこそ正義", axes:[2,3,4,5],
+   note:"「開かれた標準・IFC準拠・分類の厚み」を善とすれば <b>北欧</b> が頂点に。ただし首位は北欧の内側で割れ、分類では <b>スウェーデン（CoClass）</b>、IFC・先行性では <b>フィンランド</b> が抜ける。「北欧」という<b>単位の切り方</b>が、この首位を作っていた。"},
+ {id:"loc", label:"別の献立 ── 非西欧の対抗軸 B1〜B3", axes:[6,7,8], loc:true,
+   note:"献立を書き換える。合意形成・図面整合・過少指定の許容という <b>非西欧的な軸</b> で測れば、<b>日本が圧倒的な頂点</b> に立ち、自動審査で輝いたシンガポールが最下位へ沈む。序列は規格の実力ではなく、<b>どの卓に載せるか</b> で決まっている。"},
+ {id:"all", label:"9軸すべて ── 献立を混ぜる", axes:[0,1,2,3,4,5,6,7,8],
+   note:"二つの献立を混ぜると、フィンランドが首位に残る一方、これまで沈んでいた <b>日本が中位まで浮上</b> する。だが <b>英国・ドイツのような中位の国はどの構成でもあまり動かない</b> ── 反転は序列の縁でしか起きない。誇張ではなく、それがこの装置の実際の射程だ。"},
+ {id:"force", label:"国家の強制力だけ", axes:[0],
+   note:"「どれだけ強く義務化したか」一本だけを見る。すると <b>最下位は日本から米国へ移る</b>。残余を引き受ける身体は、規格の実力ではなく <b>軸の一本</b> が決めている。"}
+];
+
+/* state */
+var active=AX.map(function(){return true;});
+var visible=CO.map(function(){return true;});
+var curPreset="even6";
+var lens="openbim";
+
+/* score accessor: 採点レンズを通した値 */
+function sv(ci,ai){ var c=CO[ci]; return (lens==="local"&&c.vAlt)?c.vAlt[ai]:c.v[ai]; }
+
+/* ---------- radar geometry ---------- */
+var svg=document.getElementById("art-radar");
+var CX=214, CY=210, R=140;
+function el(t,a,x){var e=document.createElementNS(SVGNS,t);for(var k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e;}
+function activeIdx(){var r=[];for(var i=0;i<active.length;i++)if(active[i])r.push(i);return r;}
+
+function ptFor(axPos,n,val){
+  var ang=-Math.PI/2 + axPos*(2*Math.PI/n);
+  var rr=(val/100)*R;
+  return [CX+Math.cos(ang)*rr, CY+Math.sin(ang)*rr];
+}
+function axAnchor(axPos,n,rr){
+  var ang=-Math.PI/2 + axPos*(2*Math.PI/n);
+  return [CX+Math.cos(ang)*rr, CY+Math.sin(ang)*rr, ang];
+}
+
+function drawRadar(){
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var idx=activeIdx(), n=idx.length;
+
+  /* rings */
+  if(n>=3){
+    [25,50,75,100].forEach(function(pct){
+      var pts=[];
+      for(var k=0;k<n;k++){var p=ptFor(k,n,pct);pts.push(p[0].toFixed(1)+","+p[1].toFixed(1));}
+      svg.appendChild(el("polygon",{points:pts.join(" "),class:"art-ring"+(pct===100?" o":"")}));
+    });
+  } else {
+    [0.25,0.5,0.75,1].forEach(function(f){svg.appendChild(el("circle",{cx:CX,cy:CY,r:R*f,class:"art-ring"+(f===1?" o":"")}));});
+  }
+  /* ring value labels */
+  [25,50,75,100].forEach(function(pct){
+    svg.appendChild(el("text",{x:CX+3,y:CY-(pct/100)*R+3,"font-size":8,class:"art-rlab"},pct));
+  });
+
+  /* spokes + axis labels */
+  idx.forEach(function(ai,k){
+    var a=axAnchor(k,n,R);
+    svg.appendChild(el("line",{x1:CX,y1:CY,x2:a[0],y2:a[1],class:"art-spoke"}));
+    var lr=R+20, la=axAnchor(k,n,lr);
+    var anchor = Math.abs(Math.cos(la[2]))<0.3 ? "middle" : (Math.cos(la[2])>0?"start":"end");
+    var dy = Math.sin(la[2])>0.5?12: Math.sin(la[2])<-0.5?-4:4;
+    var g=el("g",{});
+    var isLoc=AX[ai].grp==="loc";
+    var t1=el("text",{x:la[0],y:la[1]+dy-8,"text-anchor":anchor,"font-size":7.5,class:"art-axcode"+(isLoc?" loc":"")},AX[ai].c);
+    var t2=el("text",{x:la[0],y:la[1]+dy,"text-anchor":anchor,"font-size":11,class:"art-axlab"},AX[ai].name);
+    g.appendChild(t1);g.appendChild(t2);
+    g.style.cursor="pointer";
+    g.addEventListener("click",function(){toggleAxis(ai);});
+    svg.appendChild(g);
+  });
+
+  /* unit polygons */
+  CO.forEach(function(c,ci){
+    if(!visible[ci])return;
+    var pts=[];
+    idx.forEach(function(ai,k){var p=ptFor(k,n,sv(ci,ai));pts.push(p[0].toFixed(1)+","+p[1].toFixed(1));});
+    if(n>=2){
+      var poly=el("polygon",{points:pts.join(" "),class:"art-poly","data-c":ci});
+      poly.style.fill=c.raw; poly.setAttribute("fill-opacity",".13");
+      poly.style.stroke=c.raw;
+      poly.addEventListener("mouseenter",function(){focusCountry(ci,true);});
+      poly.addEventListener("mouseleave",function(){focusCountry(-1,false);});
+      svg.appendChild(poly);
+    }
+    /* vertices */
+    idx.forEach(function(ai,k){
+      var p=ptFor(k,n,sv(ci,ai));
+      var dot=el("circle",{cx:p[0],cy:p[1],r:3.2,class:"art-vtx","data-c":ci,fill:c.raw,stroke:"#0e0e10","stroke-width":.8});
+      dot.addEventListener("mouseenter",function(ev){focusCountry(ci,true);showTip(ev,ci,ai);});
+      dot.addEventListener("mousemove",function(ev){moveTip(ev);});
+      dot.addEventListener("mouseleave",function(){focusCountry(-1,false);hideTip();});
+      svg.appendChild(dot);
+    });
+  });
+
+  /* center dot */
+  svg.appendChild(el("circle",{cx:CX,cy:CY,r:1.8,fill:"#3a3a40"}));
+
+  /* n note */
+  svg.appendChild(el("text",{x:CX,y:432,"text-anchor":"middle","font-size":9,class:"art-rlab"},
+    "有効軸 "+n+" / "+NAX+"　── 軸を外すと空間そのものが縮む"));
+}
+
+function focusCountry(ci,on){
+  [].forEach.call(svg.querySelectorAll(".art-poly"),function(p){
+    p.classList.toggle("dim", on && +p.getAttribute("data-c")!==ci);
+  });
+  [].forEach.call(svg.querySelectorAll(".art-vtx"),function(p){
+    p.classList.toggle("dim", on && +p.getAttribute("data-c")!==ci);
+  });
+  [].forEach.call(document.querySelectorAll(".art-rank-row"),function(r){
+    r.style.opacity = (on && +r.getAttribute("data-c")!==ci)?".4":"1";
+  });
+}
+
+/* ---------- tooltip ---------- */
+var tip=document.getElementById("art-tip");
+function showTip(ev,ci,ai){
+  var c=CO[ci];
+  var re = (lens==="local"&&c.vAlt)?' <span style="color:var(--ai)">再採点</span>':'';
+  tip.innerHTML='<div class="cf" style="color:'+c.raw+'">'+c.name+'　·　'+AX[ai].c+' '+AX[ai].name+re+'</div>'+
+    '<div class="v">'+sv(ci,ai)+'</div>'+
+    '<div class="d">'+AX[ai].desc+'</div>';
+  tip.style.borderColor=c.raw; tip.style.opacity=1; moveTip(ev);
+}
+function moveTip(ev){
+  var pad=15,w=tip.offsetWidth||200,h=tip.offsetHeight||70;
+  var x=ev.clientX+pad,y=ev.clientY+pad;
+  if(x+w>window.innerWidth-8)x=ev.clientX-w-pad;
+  if(y+h>window.innerHeight-8)y=ev.clientY-h-pad;
+  tip.style.left=x+"px";tip.style.top=y+"px";
+}
+function hideTip(){tip.style.opacity=0;}
+
+/* ---------- ranking ---------- */
+var rankBox=document.getElementById("art-rank");
+var ROWH=39;
+function meanOf(ci){
+  var idx=activeIdx(); if(idx.length===0)return 0;
+  var s=0; idx.forEach(function(ai){s+=sv(ci,ai);}); return s/idx.length;
+}
+function buildRankRows(){
+  rankBox.innerHTML="";
+  rankBox.style.position="relative";
+  CO.forEach(function(c,ci){
+    var row=document.createElement("div");
+    row.className="art-rank-row"; row.setAttribute("data-c",ci);
+    row.style.position="absolute"; row.style.left="0"; row.style.right="0";
+    row.innerHTML=
+      '<div class="art-rank-no"></div>'+
+      '<div class="art-rank-nm"><span class="art-sw" style="background:'+c.raw+'"></span>'+
+        '<span>'+c.name+'<span class="art-sub"> '+c.id+'</span></span><span class="art-rank-flag"></span></div>'+
+      '<div class="art-bartrack"><div class="art-barfill" style="background:'+c.raw+'"></div></div>'+
+      '<div class="art-rank-v"></div>';
+    row.addEventListener("mouseenter",function(){focusCountry(ci,true);});
+    row.addEventListener("mouseleave",function(){focusCountry(-1,false);});
+    rankBox.appendChild(row);
+  });
+  rankBox.style.height=(CO.length*ROWH+4)+"px";
+}
+function paintRank(){
+  var arr=CO.map(function(c,ci){return {ci:ci,m:meanOf(ci)};});
+  arr.sort(function(a,b){return b.m-a.m || a.ci-b.ci;});
+  var maxm=Math.max.apply(null,arr.map(function(o){return o.m;}))||1;
+  arr.forEach(function(o,rank){
+    var row=rankBox.querySelector('.art-rank-row[data-c="'+o.ci+'"]');
+    row.style.transform="translateY("+(rank*ROWH)+"px)";
+    row.classList.toggle("top",rank===0);
+    row.classList.toggle("last",rank===arr.length-1);
+    row.querySelector(".art-rank-no").textContent=(rank+1);
+    row.querySelector(".art-barfill").style.width=(o.m/maxm*100)+"%";
+    row.querySelector(".art-rank-v").textContent=o.m.toFixed(1);
+    var flag=row.querySelector(".art-rank-flag");
+    flag.textContent = rank===0?"◤首位":rank===arr.length-1?"◢最下位":"";
+    flag.className="art-rank-flag "+(rank===0?"t":rank===arr.length-1?"l":"");
+  });
+  paintVerdict(arr);
+}
+function paintVerdict(arr){
+  var v=document.getElementById("art-verdict");
+  var idx=activeIdx();
+  if(idx.length===0){ v.innerHTML="軸がすべて外された。<b>測る軸がなければ序列も存在しない</b> ── 比較という行為の前提が消える。"; return; }
+  var top=CO[arr[0].ci], last=CO[arr[arr.length-1].ci];
+  var axnames=idx.map(function(ai){return AX[ai].name;}).join("・");
+  var lensnote = (lens==="local")?"<br><span style='color:var(--ai)'>いまは日本を在地基準で再採点している ── 軸を一本も足さずに、採点だけで序列が動いていることに注意。</span>":"";
+  v.innerHTML="いま有効な軸〈<b style='color:var(--boku)'>"+axnames+"</b>〉では、"+
+    "首位＝<b class='win'>"+top.name+"</b>、最下位＝<b class='lose'>"+last.name+"</b>。"+
+    "<br><span style='color:var(--residue)'>この序列は規格の優劣ではなく、上の軸を選び、その数字をこう採点したことの帰結にすぎない。軸を一本足せば、あるいは採点を変えれば、また入れ替わる。</span>"+lensnote;
+}
+
+/* ---------- unit chips ---------- */
+var chipBox=document.getElementById("art-chips");
+CO.forEach(function(c,ci){
+  var ch=document.createElement("span");
+  ch.className="art-chip"+(c.nordic?" nordic":""); ch.setAttribute("data-c",ci);
+  ch.innerHTML='<span class="art-sw" style="background:'+c.raw+'"></span>'+c.name+
+    '<span style="color:var(--residue);font-family:\'SFMono-Regular\',monospace;font-size:10px;margin-left:2px">'+c.id+'</span>';
+  ch.addEventListener("click",function(){
+    visible[ci]=!visible[ci];
+    ch.classList.toggle("off",!visible[ci]);
+    drawRadar();
+  });
+  ch.addEventListener("mouseenter",function(){ if(visible[ci]) focusCountry(ci,true); });
+  ch.addEventListener("mouseleave",function(){ focusCountry(-1,false); });
+  chipBox.appendChild(ch);
+});
+document.getElementById("art-chipnote").innerHTML=
+  "北欧＝<b>フィンランド・ノルウェー・スウェーデン</b>を個別の単位に分解して表示（破線チップ）。束ねると分類・IFCで満点を独占し、構造的に首位を取る ── <b>単位の切り方も、軸選択と同じ政治</b>だ。";
+
+/* ---------- presets (第一の手) ---------- */
+var presetBox=document.getElementById("art-presets");
+PRESET.forEach(function(p){
+  var b=document.createElement("button");
+  b.className="art-preset"+(p.loc?" loc":""); b.textContent=p.label; b.setAttribute("data-p",p.id);
+  b.addEventListener("click",function(){applyPreset(p.id);});
+  presetBox.appendChild(b);
+});
+function applyPreset(pid){
+  var p=PRESET.filter(function(x){return x.id===pid;})[0]; if(!p)return;
+  curPreset=pid;
+  for(var i=0;i<NAX;i++) active[i]=p.axes.indexOf(i)>=0;
+  [].forEach.call(presetBox.querySelectorAll(".art-preset"),function(x){
+    x.classList.toggle("on",x.getAttribute("data-p")===pid);
+  });
+  document.getElementById("art-stancenote").innerHTML=p.note;
+  syncAll();
+}
+function toggleAxis(ai){
+  active[ai]=!active[ai];
+  /* clicking axis breaks the named preset -> mark custom */
+  curPreset="custom";
+  [].forEach.call(presetBox.querySelectorAll(".art-preset"),function(x){x.classList.remove("on");});
+  document.getElementById("art-stancenote").innerHTML=
+    "<span style='color:var(--muted)'>自作の立場</span> ── いま <b>"+activeIdx().length+"本</b> の軸を選んでいる。"+
+    "定められた「立場」ボタンを離れ、あなた自身が比較のスキーマを引いている。<b>その線引きが、誰を頂点に据え誰を最下位に沈めるかを決める。</b>";
+  syncAll();
+}
+
+/* ---------- scoring lens (第二の手) ---------- */
+var lensBox=document.querySelectorAll(".art-lensbtn");
+var LENSNOTE={
+  openbim:"いまの採点は <b>openBIM の語彙基準</b>。日本の IFC「参考」は低点として、義務化は「データ義務化はまだ」として現れる。",
+  local:"日本のスコアだけを <b>在地基準</b> で採点し直した ── IFC「参考」は欠落ではなく <b>意図した過少指定</b> として、義務化は制度運用の実効として読み替える。<b>軸は一本も動かしていない</b>のに、数字が変われば序列も動く。採点は、軸選択と同格の第二の政治である。"
+};
+[].forEach.call(lensBox,function(btn){
+  btn.addEventListener("click",function(){ setLens(btn.getAttribute("data-lens")); });
+});
+function setLens(id){
+  lens=id;
+  [].forEach.call(lensBox,function(b){ b.classList.toggle("on",b.getAttribute("data-lens")===id); });
+  document.getElementById("art-lensnote").innerHTML=LENSNOTE[id]||"";
+  syncAll();
+}
+
+/* ---------- matrix table ---------- */
+var tbl=document.getElementById("art-tbl");
+function tint(v){ /* residue -> shu ramp for cell bg */
+  var t=v/100;
+  var r=Math.round(0x1b+(0xd9-0x1b)*t);
+  var g=Math.round(0x1b+(0x5a-0x1b)*t*0.72);
+  var b=Math.round(0x1f+(0x3c-0x1f)*t*0.55);
+  return "rgba("+r+","+g+","+b+","+(0.18+0.55*t).toFixed(2)+")";
+}
+function buildTable(){
+  tbl.innerHTML="";
+  var thead=document.createElement("thead");
+
+  /* group caption row */
+  var gtr=document.createElement("tr"); gtr.className="grp-row";
+  var gc0=document.createElement("th"); gc0.className="corner"; gtr.appendChild(gc0);
+  var nOpen=AX.filter(function(a){return a.grp==="open";}).length;
+  var nLoc=AX.filter(function(a){return a.grp==="loc";}).length;
+  var gOpen=document.createElement("th"); gOpen.className="grp-open"; gOpen.setAttribute("colspan",nOpen);
+  gOpen.textContent="openBIM の献立 ── UK/北欧が定義（A1–A6）"; gtr.appendChild(gOpen);
+  var gLoc=document.createElement("th"); gLoc.className="grp-loc"; gLoc.setAttribute("colspan",nLoc);
+  gLoc.textContent="別の献立 ── 非西欧の対抗軸（B1–B3）"; gtr.appendChild(gLoc);
+  var gcM=document.createElement("th"); gcM.className="corner"; gtr.appendChild(gcM);
+  thead.appendChild(gtr);
+
+  /* axis header row */
+  var htr=document.createElement("tr");
+  var corner=document.createElement("th"); corner.className="corner";
+  corner.innerHTML='<span style="color:var(--residue);font-family:\'SFMono-Regular\',monospace;font-size:10px">単位 ＼ 軸</span>';
+  htr.appendChild(corner);
+  AX.forEach(function(a,ai){
+    var th=document.createElement("th"); th.setAttribute("data-ax",ai);
+    if(a.grp==="loc")th.classList.add("gloc");
+    th.innerHTML='<span class="ax-c">'+a.c+'</span>'+a.name;
+    th.title=a.desc+"（クリックで軸を切替）";
+    th.addEventListener("click",function(){toggleAxis(ai);});
+    htr.appendChild(th);
+  });
+  var mh=document.createElement("th"); mh.className="corner";
+  mh.innerHTML='<span style="color:var(--muted);font-family:\'SFMono-Regular\',monospace;font-size:10px">平均</span>';
+  htr.appendChild(mh);
+  thead.appendChild(htr); tbl.appendChild(thead);
+
+  var tb=document.createElement("tbody");
+  CO.forEach(function(c,ci){
+    var tr=document.createElement("tr"); tr.setAttribute("data-c",ci);
+    var rh=document.createElement("th");
+    var re = (lens==="local"&&c.vAlt)?'<span class="art-relab">再採点</span>':'';
+    rh.innerHTML='<span class="art-sw" style="background:'+c.raw+'"></span>'+c.name+'<span class="art-cc">'+c.id+'</span>'+re;
+    tr.appendChild(rh);
+    AX.forEach(function(a,ai){
+      var td=document.createElement("td"); td.className="art-td"; td.setAttribute("data-ax",ai);
+      if(a.grp==="loc")td.classList.add("gloc");
+      var val=sv(ci,ai);
+      td.style.background=tint(val);
+      td.innerHTML='<span class="mv">'+val+'</span>';
+      tr.appendChild(td);
+    });
+    var mtd=document.createElement("td"); mtd.className="art-mean"; mtd.setAttribute("data-mean",ci);
+    tr.appendChild(mtd);
+    tr.addEventListener("mouseenter",function(){focusCountry(ci,true);});
+    tr.addEventListener("mouseleave",function(){focusCountry(-1,false);});
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);
+}
+function paintTable(){
+  AX.forEach(function(a,ai){
+    var th=tbl.querySelector('thead th[data-ax="'+ai+'"]');
+    if(th)th.classList.toggle("off",!active[ai]);
+  });
+  [].forEach.call(tbl.querySelectorAll('td.art-td'),function(td){
+    td.classList.toggle("off",!active[+td.getAttribute("data-ax")]);
+  });
+  /* means: rank to mark the top / bottom */
+  var means=CO.map(function(c,ci){return meanOf(ci);});
+  var maxm=Math.max.apply(null,means), minm=Math.min.apply(null,means);
+  CO.forEach(function(c,ci){
+    var mtd=tbl.querySelector('td[data-mean="'+ci+'"]');
+    var m=means[ci];
+    var has=activeIdx().length>0;
+    var mark = (has && m===maxm)?" ◤":(has && m===minm)?" ◢":"";
+    var col = (has && m===maxm)?"var(--shu)":(has && m===minm)?"var(--ai)":"var(--ink)";
+    mtd.innerHTML='<b style="color:'+col+'">'+m.toFixed(1)+'</b><span style="color:var(--residue)">'+mark+'</span>';
+  });
+}
+
+/* ---------- sync ---------- */
+function syncAll(){
+  drawRadar();
+  buildTable();
+  paintTable();
+  paintRank();
+}
+
+/* init */
+buildRankRows();
+setLens("openbim");
+applyPreset("even6");
+})();
+</script>
+
+</body>
+</html>

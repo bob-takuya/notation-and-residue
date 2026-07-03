@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<title>空白 — 返事をしない光 · c09</title>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+}
+*{box-sizing:border-box}
+#art-root{
+  background:radial-gradient(120% 90% at 50% -8%,#141419 0%,var(--bg) 58%,#090909 100%);
+  color:var(--ink); min-height:100vh; margin:0; padding:0;
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+.art-mono{font-family:"SFMono-Regular",Menlo,monospace}
+.art-sans{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+
+/* topbar */
+.art-topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 20px 8px; max-width:1080px; margin:0 auto;
+}
+.art-depth{display:flex; align-items:center; gap:9px; font-size:11px; letter-spacing:.06em; color:var(--muted)}
+.art-depth .seg{display:flex; gap:5px}
+.art-depth i{width:20px; height:3px; background:#2a2a2e; border-radius:2px; display:block}
+.art-depth i.on{background:var(--boku); box-shadow:0 0 7px rgba(207,200,184,.75)}
+.art-up{
+  color:var(--muted); text-decoration:none; font-size:12px; letter-spacing:.08em;
+  border:1px solid #2a2a2e; padding:4px 11px; border-radius:14px; transition:.25s;
+}
+.art-up:hover{color:var(--ink); border-color:var(--boku)}
+
+/* header */
+.art-head{max-width:1080px; margin:0 auto; padding:6px 24px 2px}
+.art-kicker{font-size:11px; letter-spacing:.34em; color:var(--muted); text-transform:uppercase}
+.art-head h1{font-weight:600; font-size:clamp(22px,3.4vw,32px); margin:.28em 0 .2em; letter-spacing:.04em}
+.art-lead{font-size:14px; line-height:1.95; color:#c8c2b4; max-width:720px; margin:0}
+.art-lead b{color:var(--ink); font-weight:600}
+.art-lead .glow{color:#cfe0f2}
+
+/* stage */
+.art-wrap{max-width:1080px; margin:14px auto 0; padding:0 16px}
+.art-stage{
+  position:relative; width:100%; border:1px solid #1d1d21; border-radius:12px;
+  background:linear-gradient(180deg,#0b0b0f 0%,#090a0d 100%); overflow:hidden;
+}
+#art-canvas{display:block; width:100%; height:auto; touch-action:none}
+/* floating poetic lines inside stage */
+.art-poem{
+  position:absolute; left:24px; bottom:20px; z-index:6; pointer-events:none;
+  font-size:clamp(13px,1.7vw,16px); line-height:2.05; color:#d7d1c3;
+  text-shadow:0 2px 18px rgba(0,0,0,.85); max-width:60%;
+}
+.art-poem span{display:block; opacity:0; transform:translateY(6px); transition:opacity 1.1s ease,transform 1.1s ease}
+.art-poem span.on{opacity:1; transform:none}
+.art-poem span.k{color:#cfe0f2}
+.art-readout{
+  position:absolute; right:18px; top:14px; z-index:6; pointer-events:none;
+  font-family:"SFMono-Regular",Menlo,monospace; font-size:10.5px; letter-spacing:.04em;
+  color:var(--muted); text-align:right; line-height:1.7; text-shadow:0 1px 8px #000;
+}
+.art-readout b{color:#cfe0f2; font-weight:400}
+.art-readout .n{color:var(--boku)}
+
+/* controls */
+.art-ctl{
+  display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px;
+  max-width:1080px; margin:12px auto 0; padding:0 24px;
+  font-family:-apple-system,"Hiragino Kaku Gothic ProN",sans-serif; font-size:12px; color:var(--muted);
+}
+.art-btn{
+  appearance:none; cursor:pointer; color:var(--ink); background:#141419;
+  border:1px solid #33333a; border-radius:16px; padding:6px 15px; font-size:12.5px; letter-spacing:.04em;
+  transition:.2s; font-family:inherit;
+}
+.art-btn:hover{border-color:var(--boku); background:#191920}
+.art-btn .ar{color:var(--ai); font-size:14px}
+.art-field{display:flex; align-items:center; gap:9px}
+.art-field label{white-space:nowrap}
+input[type=range]{
+  -webkit-appearance:none; appearance:none; width:132px; height:3px; border-radius:3px;
+  background:linear-gradient(90deg,var(--residue),var(--boku)); outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:13px; height:13px; border-radius:50%;
+  background:var(--ink); border:1px solid #000; cursor:pointer; box-shadow:0 0 6px rgba(0,0,0,.6);
+}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--ink);border:1px solid #000;cursor:pointer}
+.art-chk{display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none}
+.art-chk input{accent-color:var(--ai)}
+.art-hint{font-size:11px; color:#6f6a60; letter-spacing:.02em}
+
+/* legend */
+.art-legend{
+  max-width:1080px; margin:12px auto 0; padding:0 24px;
+  display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center;
+  font-family:-apple-system,"Hiragino Kaku Gothic ProN",sans-serif; font-size:11.5px; color:var(--muted);
+}
+.art-legend .g{display:flex; align-items:center; gap:7px}
+.art-legend .dot{width:9px;height:9px;border-radius:50%;background:var(--boku);box-shadow:0 0 5px rgba(207,200,184,.7)}
+.art-legend .lite{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,rgba(207,222,242,.9),rgba(207,222,242,0) 70%)}
+
+/* note / coda */
+.art-note{max-width:1080px; margin:22px auto 0; padding:0 24px 66px}
+.art-stanza{
+  font-size:15px; line-height:2.15; color:#cfc8ba; margin:0 0 22px;
+  border-left:1px solid #26262b; padding-left:18px;
+}
+.art-stanza .k{color:#cfe0f2}
+.art-coda{
+  border-left:2px solid var(--shu); padding:12px 0 12px 17px; font-size:13px; line-height:1.95; color:#c4beb0;
+}
+.art-coda h3{margin:0 0 7px; font-size:14px; color:var(--shu); font-weight:600; letter-spacing:.03em}
+.art-coda b{color:var(--shu); font-weight:600}
+.art-coda .q{color:var(--ink); font-weight:600}
+.art-foot{
+  margin-top:22px; font-size:11px; color:var(--muted); line-height:1.85;
+  border-top:1px solid #1c1c20; padding-top:12px;
+  font-family:-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;
+}
+.art-foot .art-mono{color:#7d786d}
+
+@media(max-width:640px){
+  .art-poem{max-width:78%; left:16px; bottom:14px}
+  .art-lead{font-size:13px}
+  input[type=range]{width:104px}
+}
+</style>
+
+<div id="art-root">
+
+  <div class="art-topbar">
+    <div class="art-depth art-sans">
+      <span>層</span>
+      <span class="seg"><i></i><i></i><i></i><i></i><i class="on"></i></span>
+      <span>4 ／ 個・残余</span>
+    </div>
+    <a class="art-up art-sans" href="../index.html">▲ 浮上</a>
+  </div>
+
+  <div class="art-head">
+    <div class="art-kicker art-sans">c09 · blank ／ RQ3</div>
+    <h1>空白 — 返事をしない光</h1>
+    <p class="art-lead">
+      点が集まって図になる——その「寸前」を、私たちは捉えられない。<b>名指した時には、図はもう立ち上がっている</b>。
+      空白は、いつも<span class="art-mono" style="color:#a89f8f">事後に</span>、遡って構成される。「寸前を掴んだ」という手応えのほうが、事後の錯覚だ。
+      墨の点描が満ちるほど、記述を免れた区域は<span class="glow">光って見える</span>——が、それは canvas が塗り残したピクセルであって、神秘ではない。
+      完成した瞬間、上流が閉じ、模型はもう返事をしない。<b>返事をしないこと</b>そのものは、ここには描けない。描けるのは、その痕跡だけだ。
+      RQ3が名指すのは、記述されないまま残るこの空白だ。<b>⇄</b>の図地反転は<b>論証ではなく解釈装置</b>——壺が光っても何かが証明されるわけではない。<b>触れて</b>記述を退かせ、何が起きるかを見てほしい。
+    </p>
+  </div>
+
+  <div class="art-wrap">
+    <div class="art-stage" id="art-stage">
+      <canvas id="art-canvas"></canvas>
+      <div class="art-readout art-mono" id="art-read"></div>
+      <div class="art-poem" id="art-poem">
+        <span class="k" data-t="0">描けば、描いたものが図になる。</span>
+        <span data-t="1">描かなければ、描かなかったものが図になる。</span>
+        <span data-t="2">光は、こちらの記述に返事をしない。</span>
+        <span class="art-mono" data-t="3" style="font-size:.8em;color:#8b857a;letter-spacing:0">— といっても、これは塗り残したピクセルだ。神秘ではない。</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="art-ctl">
+    <button class="art-btn" id="art-flip"><span class="ar">⇄</span> 図と地を反転</button>
+    <div class="art-field">
+      <label>記譜密度 <span class="art-mono" id="art-dval" style="color:var(--boku)">0.72</span></label>
+      <input type="range" id="art-dens" min="12" max="100" value="72">
+    </div>
+    <label class="art-chk art-sans"><input type="checkbox" id="art-auto" checked>自動で反転する</label>
+    <span class="art-hint">— 密度を下げると図がほどけ、空白が広がる（RQ1↔RQ3）。</span>
+  </div>
+
+  <div class="art-legend">
+    <span class="g"><span class="dot"></span>墨の点＝描かれた記述（密度で増減）</span>
+    <span class="g"><span class="lite"></span>光＝描かれない領域＝空白</span>
+    <span class="g">図＝<b style="color:#cfc8ba">向き合う二つの横顔</b>／地＝<b style="color:#cfe0f2">その間の器（＝光）</b>。反転すると入れ替わる。</span>
+  </div>
+
+  <div class="art-note">
+    <p class="art-stanza">
+      二つの横顔が向き合うのは、<span class="k">あいだに空白があるから</span>だ。<br>
+      その空白を器として塗り込めれば、顔は消え、器が立つ。<br>
+      描くとは、どちらを図にするかの——<span class="k">配分</span>にすぎない。
+    </p>
+    <div class="art-coda art-sans">
+      <h3>自己批判 — <span class="q">この空白は測れるのか？</span></h3>
+      空白を指標に載せた瞬間、それは空白でなくなる。<b>描かれない領域を面積や密度で数え上げれば、それはもう一つの記述（スキーマ）だ</b>——測ると零れる、という中心テーゼが、ここでも自らに跳ね返る（M8）。
+      RQ3が実測できるのは、せいぜい「<b>どこを</b>描かなかったか」という縁までで、<b>なぜ</b>描かなかったか（過少指定の動機）や、描かれないことが<b>ひらく対話</b>は、<span class="art-mono" style="color:#a89f8f">post hoc</span> の遡及に化ける危うさを負う。「過少指定＝品質管理の放棄の美化では」という反論は、正面から受けねばならない。
+      ここで光らせた"空白"も、結局は canvas が塗り残したピクセルの集合にすぎない。神秘ではない。<b>測らずに名指すこと</b>——測定の柱の外に、消さずに保持する現象記述の柱を別立てにすること。それが、この層の賭けだ。
+      ただし「名指す」が私秘的な独白に閉じないためには、関門が要る——<b>第三者に同じ手続き（この密度・この反転・この触れ）を渡し、相手が同じ縁を指し示せること</b>。追体験に開かれるなら空白は間主観的な記述になり、指し示せないなら、それは検証を拒む神秘化にすぎない。<span class="art-mono" style="color:#a89f8f">ineffability</span>（言い表せなさ）を検証回避の盾にしないための、最低限の条件だ。
+      <div class="art-foot">
+        出典：<span class="art-sans" style="color:#9a9384">発散フェーズ・現象学的考察</span>より（「返事をしない光」＝L(D|M)→0の身体的シグネチャ／過少指定の動機＝対話存続論）、
+        <span class="art-sans" style="color:#9a9384">発散ピラミッド〈頂点〉</span>（復権③ RQ3〈空白〉——「問いが『消える』と言ったものをピラミッドが消す自己矛盾」の是正）。
+        図と地の反転は解釈装置であり、どちらを図とするかの選択そのものが、すでに一つのスキーマである。
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const stage=document.getElementById('art-stage');
+  const cv=document.getElementById('art-canvas');
+  const ctx=cv.getContext('2d');
+  const read=document.getElementById('art-read');
+  const poemEls=[...document.querySelectorAll('#art-poem span')];
+  const DPR=Math.min(window.devicePixelRatio||1,2);
+
+  // offscreen layers
+  const mask=document.createElement('canvas'), mctx=mask.getContext('2d',{willReadFrequently:true});
+  const glow=document.createElement('canvas'), gctx=glow.getContext('2d');
+
+  let W=0,H=0, field=null, particles=[], step=11;
+  let vasePts=[];               // logical-space polygon of the vessel
+  let cx=0, top=0, bottom=0;
+
+  // state
+  let mode=0;                   // 0: dots outside (vessel=blank light) ; 1: dots inside (faces=blank light)
+  let density=0.72;             // fraction of stipple drawn
+  let auto=true;
+  const cursor={on:false,x:0,y:0,r:56,r2:56*56};
+  let intro=0;                  // 0..1 build-in
+  let started=0;
+
+  // ---- vessel (Rubin) half-profile : yFrac(top->bottom), rFrac(half width) ----
+  const PROF=[
+    [0.00,0.60],[0.05,0.40],[0.11,0.29],[0.20,0.45],[0.29,0.30],
+    [0.40,0.42],[0.50,0.24],[0.58,0.35],[0.66,0.22],[0.75,0.205],
+    [0.85,0.30],[0.92,0.25],[1.00,0.52]
+  ];
+  function smooth(a){return a*a*(3-2*a);}
+  function rAt(yf){
+    if(yf<=PROF[0][0])return PROF[0][1];
+    if(yf>=PROF[PROF.length-1][0])return PROF[PROF.length-1][1];
+    for(let i=0;i<PROF.length-1;i++){
+      const A=PROF[i],B=PROF[i+1];
+      if(yf>=A[0]&&yf<=B[0]){
+        const t=smooth((yf-A[0])/(B[0]-A[0]));
+        return A[1]+(B[1]-A[1])*t;
+      }
+    }
+    return PROF[PROF.length-1][1];
+  }
+
+  function buildVessel(){
+    top=H*0.075; bottom=H*0.925; cx=W/2;
+    const hgt=bottom-top;
+    const baseHalf=Math.min(W*0.30, hgt*0.44);
+    const N=90, right=[], left=[];
+    for(let i=0;i<=N;i++){
+      const yf=i/N, y=top+yf*hgt, r=rAt(yf)*baseHalf;
+      right.push([cx+r,y]); left.push([cx-r,y]);
+    }
+    left.reverse();
+    vasePts=right.concat(left);
+  }
+  function pathVessel(c){
+    c.beginPath();
+    c.moveTo(vasePts[0][0],vasePts[0][1]);
+    for(let i=1;i<vasePts.length;i++)c.lineTo(vasePts[i][0],vasePts[i][1]);
+    c.closePath();
+  }
+
+  function buildField(){
+    mask.width=W; mask.height=H;              // 1px logical resolution
+    mctx.setTransform(1,0,0,1,0,0);
+    mctx.clearRect(0,0,W,H);
+    mctx.fillStyle='#fff';
+    pathVessel(mctx); mctx.fill();
+    const img=mctx.getImageData(0,0,W,H).data;
+    field=new Uint8Array(W*H);
+    for(let i=0;i<W*H;i++) field[i]= img[i*4+3]>128 ? 1:0;
+  }
+  function inside(x,y){
+    const xi=x|0, yi=y|0;
+    if(xi<0||yi<0||xi>=W||yi>=H)return 0;
+    return field[yi*W+xi];
+  }
+
+  function buildParticles(){
+    particles=[];
+    step=Math.max(8,Math.min(13, Math.round(W/92)));
+    const jit=step*0.85, mgn=step;
+    for(let gy=mgn; gy<H-mgn; gy+=step){
+      for(let gx=mgn; gx<W-mgn; gx+=step){
+        const x=gx+(Math.random()-0.5)*jit;
+        const y=gy+(Math.random()-0.5)*jit;
+        particles.push({
+          hx:x, hy:y, inside:inside(x,y),
+          x:Math.random()*W, y:Math.random()*H,   // scatter start
+          sx:Math.random()*W, sy:Math.random()*H, // scatter home (inactive)
+          a:0, baseA:0.30+Math.random()*0.42,
+          r:1.05+Math.random()*0.9,
+          rank:Math.random(),
+          delay:Math.random()*0.55
+        });
+      }
+    }
+  }
+
+  function resize(){
+    W=stage.clientWidth;
+    H=Math.round(W*0.615);
+    stage.style.height=H+'px';
+    cv.width=W*DPR; cv.height=H*DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    glow.width=W*DPR; glow.height=H*DPR;
+    buildVessel(); buildField(); buildParticles();
+  }
+
+  // ---- glow (the silent light in the undrawn region) ----
+  function paintGlow(){
+    gctx.setTransform(DPR,0,0,DPR,0,0);
+    gctx.clearRect(0,0,W,H);
+    gctx.save();
+    // clip to BLANK region
+    if(mode===0){
+      pathVessel(gctx); gctx.clip();
+      const g=gctx.createRadialGradient(cx,(top+bottom)/2, H*0.03, cx,(top+bottom)/2, H*0.42);
+      g.addColorStop(0,'rgba(207,222,242,0.13)');
+      g.addColorStop(0.55,'rgba(180,200,226,0.06)');
+      g.addColorStop(1,'rgba(160,185,215,0)');
+      gctx.fillStyle=g; gctx.fillRect(0,0,W,H);
+    } else {
+      // outside vessel = two faces glow
+      gctx.beginPath(); gctx.rect(0,0,W,H);
+      gctx.moveTo(vasePts[0][0],vasePts[0][1]);
+      for(let i=1;i<vasePts.length;i++)gctx.lineTo(vasePts[i][0],vasePts[i][1]);
+      gctx.closePath(); gctx.clip('evenodd');
+      const my=(top+bottom)/2;
+      [cx-W*0.24, cx+W*0.24].forEach(px=>{
+        const g=gctx.createRadialGradient(px,my,H*0.02,px,my,H*0.40);
+        g.addColorStop(0,'rgba(207,222,242,0.11)');
+        g.addColorStop(0.6,'rgba(180,200,226,0.045)');
+        g.addColorStop(1,'rgba(160,185,215,0)');
+        gctx.fillStyle=g; gctx.fillRect(0,0,W,H);
+      });
+    }
+    gctx.restore();
+    // cursor hole = light returns where description withdraws
+    if(cursor.on){
+      const g=gctx.createRadialGradient(cursor.x,cursor.y,2,cursor.x,cursor.y,cursor.r*1.25);
+      g.addColorStop(0,'rgba(214,228,246,0.26)');
+      g.addColorStop(0.7,'rgba(190,208,232,0.08)');
+      g.addColorStop(1,'rgba(190,208,232,0)');
+      gctx.fillStyle=g; gctx.fillRect(0,0,W,H);
+    }
+  }
+
+  let drawnCount=0;
+  function frame(t){
+    if(!started)started=t;
+    const el=(t-started)/1000;
+    intro=Math.min(1, el/3.4);
+
+    // poem reveal timing
+    poemEls.forEach((s,i)=>{ if(el> 0.9+i*1.6) s.classList.add('on'); });
+
+    paintGlow();
+
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    ctx.clearRect(0,0,W,H);
+    // silent light first (blurred)
+    ctx.save();
+    ctx.filter='blur(7px)';
+    ctx.drawImage(glow,0,0,W,H);
+    ctx.filter='none';
+    ctx.restore();
+
+    // ink stipple
+    drawnCount=0;
+    ctx.fillStyle='rgba(207,200,184,1)';
+    for(let k=0;k<particles.length;k++){
+      const p=particles[k];
+      let active = mode===0 ? !p.inside : !!p.inside;
+      if(active && p.rank>density) active=false;      // 記譜密度
+      let holed=false;
+      if(cursor.on){
+        const dx=p.hx-cursor.x, dy=p.hy-cursor.y;
+        if(dx*dx+dy*dy<cursor.r2){ active=false; holed=true; }
+      }
+      const introOn = intro>p.delay;
+      const tA = (active&&introOn)? p.baseA : 0;
+      p.a += (tA-p.a)*0.09;
+
+      let tx,ty;
+      if(active){ tx=p.hx; ty=p.hy; }
+      else if(holed){
+        const dx=p.x-cursor.x, dy=p.y-cursor.y, d=Math.hypot(dx,dy)||1;
+        tx=cursor.x+dx/d*(cursor.r+18); ty=cursor.y+dy/d*(cursor.r+18);
+      } else { tx=p.sx; ty=p.sy; }
+      p.x += (tx-p.x)*0.07; p.y += (ty-p.y)*0.07;
+
+      if(p.a>0.012){
+        ctx.globalAlpha=p.a;
+        ctx.fillRect(p.x-p.r/2, p.y-p.r/2, p.r, p.r);
+        if(active && p.a>0.2) drawnCount++;
+      }
+    }
+    ctx.globalAlpha=1;
+
+    // readout
+    const blankFace = mode===0? '器（光）':'二つの横顔';
+    read.innerHTML='描かれた点 <span class="n">'+drawnCount.toLocaleString()+'</span> / '+particles.length.toLocaleString()+
+      '<br>図＝'+(mode===0?'二つの横顔':'器')+'　地＝<b>'+blankFace+'</b>'+
+      '<br>L(D|M) の担い手：<b>'+(cursor.on?'退いた＝空白':'記述')+'</b>';
+
+    requestAnimationFrame(frame);
+  }
+
+  // ---- interaction ----
+  function flip(){ mode=mode?0:1; }
+  document.getElementById('art-flip').addEventListener('click',()=>{flip(); resetAuto();});
+  const dens=document.getElementById('art-dens'), dval=document.getElementById('art-dval');
+  dens.addEventListener('input',()=>{ density=dens.value/100; dval.textContent=density.toFixed(2); });
+  const autoBox=document.getElementById('art-auto');
+  autoBox.addEventListener('change',()=>{ auto=autoBox.checked; });
+
+  let autoTimer=setInterval(()=>{ if(auto) flip(); },8000);
+  function resetAuto(){ clearInterval(autoTimer); autoTimer=setInterval(()=>{ if(auto) flip(); },8000); }
+
+  function pt(e){
+    const r=cv.getBoundingClientRect();
+    const cxp=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+    const cyp=(e.touches?e.touches[0].clientY:e.clientY)-r.top;
+    cursor.x=cxp*(W/r.width); cursor.y=cyp*(H/r.height); cursor.on=true;
+  }
+  cv.addEventListener('pointermove',pt);
+  cv.addEventListener('pointerdown',pt);
+  cv.addEventListener('pointerleave',()=>cursor.on=false);
+  cv.addEventListener('pointerup',()=>{ if(!matchMedia('(hover:hover)').matches) cursor.on=false; });
+
+  let rz;
+  window.addEventListener('resize',()=>{clearTimeout(rz); rz=setTimeout(resize,140);});
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>

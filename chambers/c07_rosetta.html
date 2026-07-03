@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+  --line:#26252a;
+  --mono:"SFMono-Regular",Menlo,monospace;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  --sans:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+.art-root{
+  background:var(--bg); color:var(--ink);
+  font-family:var(--serif); line-height:1.85;
+  margin:0; padding:0 20px 96px;
+  -webkit-font-smoothing:antialiased;
+}
+.art-wrap{max-width:920px;margin:0 auto}
+
+/* ── 深度インジケータ / 浮上 ───────────────── */
+.art-top{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 0 8px;font-family:var(--sans);font-size:11px;
+  color:var(--muted);letter-spacing:.08em;
+}
+.art-depth{display:flex;gap:5px;align-items:center}
+.art-depth b{color:var(--ink);font-weight:600}
+.art-dots{display:flex;gap:4px;margin-left:6px}
+.art-dot{width:7px;height:7px;border-radius:50%;border:1px solid var(--residue)}
+.art-dot.on{background:var(--shu);border-color:var(--shu)}
+.art-up{color:var(--muted);text-decoration:none;border-bottom:1px dashed var(--residue);padding-bottom:1px}
+.art-up:hover{color:var(--ink)}
+
+/* ── 見出し ───────────────── */
+.art-head{margin:22px 0 4px}
+.art-kicker{font-family:var(--sans);font-size:11px;letter-spacing:.34em;color:var(--shu);text-transform:uppercase;margin-bottom:14px}
+.art-title{font-size:34px;line-height:1.25;margin:0 0 6px;font-weight:600;letter-spacing:.02em}
+.art-sub{color:var(--muted);font-size:14px;font-family:var(--sans);letter-spacing:.04em}
+.art-lede{font-size:15.5px;color:#cfc9bd;margin:26px 0 8px;max-width:66ch}
+.art-lede b{color:var(--ink);font-weight:600}
+.eq{font-family:var(--mono);font-size:13px;color:var(--boku);background:#161519;border:1px solid var(--line);border-radius:5px;padding:1px 7px;white-space:nowrap}
+
+/* ── セクション ───────────────── */
+.art-sec{margin-top:52px}
+.art-h{font-family:var(--sans);font-size:12px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:baseline}
+.art-h span{color:var(--residue);font-size:10.5px;letter-spacing:.05em}
+
+/* ── コントロール ───────────────── */
+.art-ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 6px;font-family:var(--sans)}
+.art-seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.art-seg button{
+  background:transparent;color:var(--muted);border:0;
+  padding:7px 15px;font-size:12.5px;font-family:var(--sans);cursor:pointer;
+  letter-spacing:.04em;transition:.18s;
+}
+.art-seg button+button{border-left:1px solid var(--line)}
+.art-seg button.on{background:#1c1b20;color:var(--ink)}
+.art-seg button:hover{color:var(--ink)}
+.art-ctrl-note{font-size:11.5px;color:var(--residue);font-family:var(--sans)}
+
+/* ── チャート ───────────────── */
+.art-chartbox{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,#121116,#0d0c10);padding:6px 4px 2px}
+.art-svg{width:100%;height:auto;display:block;font-family:var(--sans)}
+.art-svg text{fill:var(--muted)}
+.grid{stroke:var(--line);stroke-width:1}
+.grid.major{stroke:#2f2d34}
+.tick{fill:var(--residue);font-size:10px;font-family:var(--mono)}
+.axttl{fill:var(--muted);font-size:10.5px;letter-spacing:.1em}
+.barL{stroke:none;transition:width .7s cubic-bezier(.5,.05,.2,1),x .7s cubic-bezier(.5,.05,.2,1)}
+.barR{fill:none;stroke:var(--residue);stroke-width:1.4;stroke-dasharray:2 4;opacity:.75;transition:width .7s cubic-bezier(.5,.05,.2,1),x .7s cubic-bezier(.5,.05,.2,1),opacity .5s}
+.rowg{cursor:pointer}
+.rowg .flabel{fill:var(--ink);font-size:13px;font-family:var(--serif)}
+.rowg .fsub{fill:var(--muted);font-size:10px;font-family:var(--sans)}
+.rowg .vlabel{fill:var(--boku);font-size:11px;font-family:var(--mono);transition:x .7s cubic-bezier(.5,.05,.2,1)}
+.rowg .hit{fill:transparent}
+.rowg.dim{opacity:.32}
+.rowg.act .flabel{fill:#fff}
+.resend{fill:var(--residue);font-size:9.5px;font-family:var(--sans)}
+
+/* ── 情報ストリップ ───────────────── */
+.art-info{margin-top:10px;min-height:58px;border:1px solid var(--line);border-left-width:3px;border-radius:8px;padding:11px 15px;background:#111014;transition:border-color .2s}
+.art-info .fi-t{font-size:14px;font-weight:600}
+.art-info .fi-t small{font-family:var(--mono);color:var(--muted);font-weight:400;margin-left:8px;font-size:11.5px}
+.art-info .fi-d{font-size:12.5px;color:var(--muted);font-family:var(--sans);margin-top:3px}
+
+/* ── 凡例 ───────────────── */
+.art-legend{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px;font-family:var(--sans);font-size:11.5px;color:var(--muted)}
+.art-legend .lg{display:flex;align-items:center;gap:8px}
+.art-legend .sw{width:26px;height:11px;border-radius:2px;flex:none}
+.art-legend .swd{width:26px;height:0;border:0;border-top:1.6px dashed var(--residue);flex:none}
+.gk{display:inline-flex;gap:10px;margin-left:auto}
+.gk i{display:inline-flex;align-items:center;gap:5px;font-style:normal}
+.gk i .d{width:9px;height:9px;border-radius:2px}
+
+/* ── 保存則パネル ───────────────── */
+.art-cons{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:18px 18px 10px;background:radial-gradient(120% 140% at 10% 0,#151319,#0c0b0f)}
+.art-cons h4{margin:0 0 2px;font-family:var(--sans);font-size:12px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+.art-cons .csvg{width:100%;height:auto;margin-top:6px;font-family:var(--sans)}
+.art-cons p{font-size:13.5px;color:#cfc9bd;margin:8px 0 4px;max-width:70ch}
+.art-cons p b{color:var(--ink)}
+.big{font-family:var(--mono);color:var(--shu);font-size:15px;font-weight:600}
+
+/* ── 交絡 ───────────────── */
+.art-conf{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:4px}
+.cf{border:1px solid var(--line);border-radius:9px;padding:14px 15px;background:#101015;position:relative;overflow:hidden}
+.cf::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--ai)}
+.cf .cn{font-family:var(--mono);font-size:11px;color:var(--ai);letter-spacing:.05em}
+.cf h5{margin:6px 0 6px;font-size:14.5px;font-weight:600;letter-spacing:.02em}
+.cf p{margin:0;font-size:12.5px;color:var(--muted);font-family:var(--sans);line-height:1.75}
+.cf p code{font-family:var(--mono);color:var(--boku);font-size:11.5px}
+
+/* ── 表 ───────────────── */
+.art-tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px;margin-top:6px}
+table.art-t{border-collapse:collapse;width:100%;min-width:560px;font-family:var(--sans)}
+table.art-t th,table.art-t td{padding:9px 13px;text-align:right;font-size:12.5px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.art-t th{color:var(--muted);font-weight:500;letter-spacing:.03em;font-size:11px;text-transform:uppercase;background:#111014;position:sticky;top:0}
+table.art-t td:first-child,table.art-t th:first-child{text-align:left;font-family:var(--serif);font-size:13px}
+table.art-t td.num{font-family:var(--mono);color:var(--boku)}
+table.art-t tr:last-child td{border-bottom:0}
+table.art-t tr.hot td{background:#17151b}
+.gdot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;vertical-align:middle}
+.dag{color:var(--ai);font-family:var(--mono);font-size:9px;vertical-align:super}
+.art-tnote{font-family:var(--sans);font-size:11px;color:var(--residue);line-height:1.7;margin:8px 2px 0}
+.art-tnote b{color:var(--muted);font-weight:600}
+
+.art-foot{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--sans);font-size:11.5px;color:var(--residue);line-height:2}
+.art-foot a{color:var(--muted);text-decoration:none;border-bottom:1px dashed var(--residue)}
+.art-foot .src{color:var(--muted)}
+
+@media(max-width:660px){
+  .art-title{font-size:26px}
+  .art-conf{grid-template-columns:1fr}
+  .gk{width:100%;margin:6px 0 0}
+}
+</style>
+
+<div class="art-root">
+<div class="art-wrap">
+
+  <div class="art-top">
+    <div class="art-depth">深度
+      <span class="art-dots">
+        <i class="art-dot"></i><i class="art-dot"></i><i class="art-dot on"></i><i class="art-dot"></i><i class="art-dot"></i>
+      </span>
+      <b style="margin-left:8px">層2</b>&nbsp;定量・対照
+    </div>
+    <a class="art-up" href="../index.html">▲ 浮上</a>
+  </div>
+
+  <header class="art-head">
+    <div class="art-kicker">c07 · rosetta on the wall</div>
+    <h1 class="art-title">壁のロゼッタストーン</h1>
+    <div class="art-sub">同一の壁 W1 を6形式で書き下し、記述長 L(M) を対数軸で測る</div>
+  </header>
+
+  <p class="art-lede">
+    一枚の壁——長さ3000・高さ2400・厚200、CLT耐力壁 W1。これを平文からg-codeまで6つの記譜形式で書くと、
+    記述長 <b>L(M)</b>（本ページは <span class="eq">L(M) ≈ gzip -9</span> に固定）は <b>約1.2桁</b>（132〜2363 B）ぶれる。
+    ——非圧縮の raw で測れば g-code の反復軌跡が効いて <b>627×</b> まで開くが、それは設計記述でなく冗長で、gzip が畳んで消す分だ。
+    抽象な記譜が軽いのは情報が少ないからではない。
+    <span class="eq">L(M)</span> が小さい形式は、言い切らずに残した分 <span class="eq">L(D|M)</span> を機械・職人・慣習という
+    <b>下流の身体</b>へ委ねている。L(M) は比喩ではなく、実際に測れる。
+  </p>
+
+  <!-- ══ 1. 記述長チャート ══ -->
+  <section class="art-sec">
+    <div class="art-h">L(M) の実測 — 対数軸バー<span>rosetta_measure.py · 2026-07-03</span></div>
+
+    <div class="art-ctrl">
+      <div class="art-seg" role="group" aria-label="尺度">
+        <button data-mode="gz" class="on">gzip -9 ≈ L(M)</button>
+        <button data-mode="raw">raw バイト（冗長込み）</button>
+      </div>
+      <span class="art-ctrl-note">実線＝書き下した記譜 L(M) ／ 破線かすれ＝g-code(ほぼ完全記述)まで委ねた残余 L(D|M)</span>
+    </div>
+
+    <div class="art-chartbox">
+      <svg class="art-svg" id="art-chart" viewBox="0 0 920 486" role="img"
+           aria-label="6形式の記述長を対数軸で比較したバーチャート"></svg>
+    </div>
+
+    <div class="art-info" id="art-info">
+      <div class="fi-t">g-code <small>工具軌跡 · 朱=物質/機械</small></div>
+      <div class="fi-d">輪郭＋層積みインフィルを全行書き下す。残余ほぼ無——委ねる相手がいないから記譜側が全部を背負う。</div>
+    </div>
+
+    <div class="art-legend">
+      <div class="lg"><span class="sw" style="background:var(--boku)"></span>実線 L(M)（記譜側）</div>
+      <div class="lg"><span class="swd"></span>破線 L(D|M)（下流へ委ねた残余）</div>
+      <span class="gk">
+        <i><span class="d" style="background:var(--boku)"></span>墨 記譜/テキスト</i>
+        <i><span class="d" style="background:var(--ai)"></span>藍 情報/計算</i>
+        <i><span class="d" style="background:var(--shu)"></span>朱 建築/物質</i>
+      </span>
+    </div>
+  </section>
+
+  <!-- ══ 2. 保存則 ══ -->
+  <section class="art-sec">
+    <div class="art-h">保存則の可視化 — 同じ壁で記述長が移動する<span>上のトグルに連動 · gzip ×15.8 ／ raw ×627</span></div>
+    <div class="art-cons">
+      <h4>情報は消えず、記譜の内へ移動する</h4>
+      <svg class="csvg" id="art-cons" viewBox="0 0 920 132" role="img"
+           aria-label="平文とg-codeの記述長の差分が残余であることを示す図（尺度トグルに連動）"></svg>
+      <p>
+        平文「壁W1：長さ3000・高さ2400・厚200」は <b>どう積むか・どう充填するか</b> を機械と職人へ丸投げしている。
+        g-code はその委ねていた分——高さ2400 mm を約800層、各層で輪郭を一周する軌跡——を一切委ねずに書き出す。
+        主尺度 L(M)=gzip で測れば g-code は <span class="big">2,363 B</span>、平文の <span class="big">≈15.8×</span>。
+        <b>この差分こそ、平文が下流へ繰り出していた残余 L(D|M) の量</b>にほかならない。
+        非圧縮 raw なら 96,616 B・627× まで開くが、その巨大さの大半は<b>輪郭一周×約800層の反復＝冗長</b>であり、gzip はそれを約40倍に畳む——
+        raw の3桁は設計記述の量ではなく反復軌跡の量だ（上のトグルで両尺度を切り替えられる）。
+      </p>
+    </div>
+  </section>
+
+  <!-- ══ 3. 交絡 ══ -->
+  <section class="art-sec">
+    <div class="art-h">正直な交絡 — この数字が「まだ」測れていない3点<span>§2 実装ノート</span></div>
+    <div class="art-conf">
+      <div class="cf">
+        <div class="cn">confound ①</div>
+        <h5>符号化コスト</h5>
+        <p>平文・JSON・IFCのラベルには日本語（「壁」「耐力壁」）が混じり、UTF-8では<code>1字=3B</code>。
+        平文 154 B の相当部分は<b style="color:var(--ink);font-weight:600">言語の符号化</b>であって設計情報の量ではない。
+        ASCII統制版での再測が要る。本ページは主尺度を gzip に採り、反復ラベルを圧縮で吸収して符号化差を緩めている。</p>
+      </div>
+      <div class="cf">
+        <div class="cn">confound ②</div>
+        <h5>raw ⇄ gzip の乖離</h5>
+        <p>raw では <code>JSON 190 &gt; 平文 154</code> だが、gzip では <code>JSON 132 &lt; 平文 150</code> と順位が反転する。
+        <code>{"key":</code> の反復が圧縮に効くため。<b style="color:var(--ink);font-weight:600">尺度で語り口が変わる</b>——上のトグルがその交絡そのもの。</p>
+      </div>
+      <div class="cf">
+        <div class="cn">confound ③</div>
+        <h5>Pset 増分</h5>
+        <p>IFC最小 → IFC＋Pset の <code>gzip +209 B</code>（544→753）は幾何ではなく<b style="color:var(--ink);font-weight:600">規制メタデータ</b>
+        （耐火60min・荷重・熱貫流率）を明示した分。「同じ壁」でなく「より多く語る壁」——情報集合が違うので、
+        下のチャート・表では <b style="color:var(--ink);font-weight:600">別系列（†）</b> として扱う。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 4. 実測表 ══ -->
+  <section class="art-sec">
+    <div class="art-h">実測値<span>標準ライブラリのみ・依存なし</span></div>
+    <div class="art-tablewrap">
+      <table class="art-t" id="art-tbl">
+        <thead><tr>
+          <th>表現形式</th><th>raw [B]</th><th>gzip [B] ≈ L(M)</th><th>gzip比(対平文)</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="art-tnote"><b>†</b> IFC＋Pset は規制メタデータ（耐火・荷重・熱貫流）を追加した<b>別系列</b>——他5形式と情報集合が異なり、「同一情報の別記譜」ではない（交絡③）。gzip比は平文=×1.0基準。</p>
+  </section>
+
+  <footer class="art-foot">
+    <div class="src">出典：60_実装/実装ノート_記述長の実測.md（rosetta_measure.py 実行結果, 2026-07-03）。
+    表現順は実装ノート表1に準拠（1平文→6g-code）。残余の破線は g-code を「ほぼ完全記述」の代理基準とみなした相対量。</div>
+    接続：中心の問い_記述長の保存則 / 実装ノート_スキーマ進化の複雑度 / 系譜_MDL記述長 / 系譜_グッドマン記譜論 / 系譜_IFCとリンクトビルディングデータ ·
+    <a href="../index.html">▲ 浮上</a>
+  </footer>
+
+</div>
+</div>
+
+<script>
+(function(){
+  // ── データ（実装ノート表1・実測値） ──────────────
+  var DATA=[
+    {id:'plain',name:'平文仕様',sub:'自然言語 · 墨',genus:'boku',raw:154,gz:150,
+     desc:'「特記なき限り標準納まり」——含みを最大化し、意味を人間の解釈へ委ねる。最も軽く、最も多くを下流へ預ける。'},
+    {id:'json',name:'JSON',sub:'自己記述 · 藍',genus:'ai',raw:190,gz:132,
+     desc:'キー＝値の構造のみを明示。意味論は読み手に委ねる。反復キーが圧縮に効き、gzipでは平文より小さくなる。'},
+    {id:'ifc',name:'IFC 最小',sub:'STEP・型付き · 朱',genus:'shu',raw:948,gz:544,
+     desc:'IfcWallStandardCase 等、強い存在論と幾何を明示。型づけの分だけ記譜側 L(M) が一気に太る。'},
+    {id:'ifcp',name:'IFC＋Pset',sub:'規制明示 · 朱',genus:'shu',raw:1409,gz:753,
+     desc:'耐火・荷重・熱貫流など規制メタデータを Pset で明文化。+209B(gzip) は幾何でなく「より多く語る」分（交絡③）。'},
+    {id:'svg',name:'SVG 図面',sub:'ベクトル・中間 · 墨',genus:'boku',raw:409,gz:228,
+     desc:'寸法線と輪郭が併存する図面。具体度は平文とIFCの中間点。人間の読図という残余をなお残す。'},
+    {id:'gcode',name:'g-code',sub:'工具軌跡 · 朱',genus:'shu',raw:96616,gz:2363,
+     desc:'輪郭＋層積みインフィルを全行書き下す。残余ほぼ無——委ねる相手がいないから記譜側が全部を背負う。'}
+  ];
+  var GCOL={boku:'#cfc8b8',ai:'#6f9fd8',shu:'#d95a3c'};
+  var GREF={raw:96616,gz:2363}; // g-code = 完全記述の代理基準
+
+  var mode='gz';
+
+  // ── 対数軸 ──────────────
+  var PL=170, PR=852, PT=26, PB=422; // plot box
+  var LOMIN=2, LOMAX=5;              // 10^2 .. 10^5
+  function xOf(v){ v=Math.max(v,100); return PL+(Math.log(v)/Math.LN10-LOMIN)/(LOMAX-LOMIN)*(PR-PL); }
+  var ROWH=(PB-PT)/DATA.length, BARH=26;
+  function fmt(n){ return n.toLocaleString('en-US'); }
+
+  // ── チャート描画 ──────────────
+  var svg=document.getElementById('art-chart');
+  var NS='http://www.w3.org/2000/svg';
+  function el(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+
+  // グリッド + 目盛
+  var ticks=[100,1000,10000,100000], tlab=['10²','10³','10⁴','10⁵'];
+  ticks.forEach(function(t,i){
+    var x=xOf(t);
+    svg.appendChild(el('line',{x1:x,y1:PT-4,x2:x,y2:PB,class:'grid major'}));
+    var tx=el('text',{x:x,y:PB+18,'text-anchor':'middle',class:'tick'}); tx.textContent=tlab[i]+' B';
+    svg.appendChild(tx);
+    // 中間細グリッド
+    if(i<ticks.length-1){ for(var m=2;m<10;m++){ var xx=xOf(t*m); if(xx<=PR) svg.appendChild(el('line',{x1:xx,y1:PT,x2:xx,y2:PB,class:'grid'})); } }
+  });
+  var axl=el('text',{x:PL,y:PB+38,class:'axttl'}); axl.textContent='記述長（対数軸・バイト）→'; svg.appendChild(axl);
+
+  // 行
+  var rows=[];
+  DATA.forEach(function(d,i){
+    var cy=PT+ROWH*i+ROWH/2;
+    var g=el('g',{class:'rowg','data-i':i});
+    // ラベル
+    var fl=el('text',{x:PL-14,y:cy-1,'text-anchor':'end',class:'flabel'}); fl.textContent=d.name+(d.id==='ifcp'?' †':''); g.appendChild(fl);
+    var fs=el('text',{x:PL-14,y:cy+13,'text-anchor':'end',class:'fsub'}); fs.textContent=d.sub; g.appendChild(fs);
+    // 残余（破線・かすれ）: barL end → g-code end
+    var rr=el('rect',{class:'barR',y:cy-BARH/2,height:BARH,rx:2}); g.appendChild(rr);
+    // 記譜側 実線バー
+    var bl=el('rect',{class:'barL',y:cy-BARH/2,height:BARH,rx:2,fill:GCOL[d.genus]}); g.appendChild(bl);
+    // 値ラベル
+    var vl=el('text',{y:cy+4,class:'vlabel'}); g.appendChild(vl);
+    // 残余端ラベル
+    var re=el('text',{y:cy-BARH/2-4,class:'resend'}); g.appendChild(re);
+    // ヒット領域
+    var ht=el('rect',{class:'hit',x:0,y:PT+ROWH*i,width:920,height:ROWH,'data-i':i}); g.appendChild(ht);
+    svg.appendChild(g);
+    rows.push({d:d,g:g,bl:bl,rr:rr,vl:vl,re:re});
+  });
+
+  function render(){
+    var ref=GREF[mode];
+    rows.forEach(function(r){
+      var v=r.d[mode], x0=xOf(100), xe=xOf(v), xr=xOf(ref);
+      // 実線 L(M)
+      r.bl.setAttribute('x',x0);
+      r.bl.setAttribute('width',Math.max(2,xe-x0));
+      // 残余破線: xe → xr
+      var rw=Math.max(0,xr-xe);
+      r.rr.setAttribute('x',xe);
+      r.rr.setAttribute('width',rw);
+      r.rr.setAttribute('opacity', rw>6?0.75:0);
+      // 値ラベル
+      var lx=xe+7, anchor='start';
+      if(lx>820){ lx=xe-7; anchor='end'; r.vl.setAttribute('fill','#0e0e10'); } else r.vl.setAttribute('fill','var(--boku)');
+      r.vl.setAttribute('x',lx); r.vl.setAttribute('text-anchor',anchor);
+      r.vl.textContent=fmt(v)+' B';
+      // 残余端ラベル（大きい残余のみ）
+      if(rw>70){ r.re.setAttribute('x',(xe+xr)/2); r.re.setAttribute('text-anchor','middle');
+        r.re.textContent='残余 ≈ '+fmt(Math.max(0,ref-v))+' B → 下流へ'; }
+      else r.re.textContent='';
+    });
+  }
+
+  // ── 情報ストリップ + ハイライト ──────────────
+  var info=document.getElementById('art-info');
+  var tbody=document.querySelector('#art-tbl tbody');
+  function focus(i){
+    rows.forEach(function(r,j){ r.g.classList.toggle('dim',i!=null&&j!=i); r.g.classList.toggle('act',j===i); });
+    Array.prototype.forEach.call(tbody.children,function(tr,j){ tr.classList.toggle('hot',j===i); });
+    if(i==null) return;
+    var d=DATA[i];
+    info.style.borderLeftColor=GCOL[d.genus];
+    info.innerHTML='<div class="fi-t">'+d.name+' <small>'+d.sub+'</small></div><div class="fi-d">'+d.desc+'</div>';
+  }
+  svg.addEventListener('mouseover',function(e){var t=e.target.closest('.rowg');if(t)focus(+t.getAttribute('data-i'));});
+  svg.addEventListener('mouseout',function(e){ if(!svg.contains(e.relatedTarget)) rowReset(); });
+  function rowReset(){ rows.forEach(function(r){r.g.classList.remove('dim','act');}); Array.prototype.forEach.call(tbody.children,function(tr){tr.classList.remove('hot');}); }
+
+  // ── トグル ──────────────
+  Array.prototype.forEach.call(document.querySelectorAll('.art-seg button'),function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('.art-seg button').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on'); mode=b.getAttribute('data-mode'); render(); renderTable(); renderCons();
+    });
+  });
+
+  // ── 表 ──────────────
+  function renderTable(){
+    tbody.innerHTML='';
+    DATA.forEach(function(d,i){
+      var tr=document.createElement('tr');
+      var ratio=(d.gz/DATA[0].gz);
+      tr.innerHTML='<td><span class="gdot" style="background:'+GCOL[d.genus]+'"></span>'+d.name+(d.id==='ifcp'?'<sup class="dag">†</sup>':'')+'</td>'+
+        '<td class="num">'+fmt(d.raw)+'</td>'+
+        '<td class="num">'+fmt(d.gz)+'</td>'+
+        '<td class="num">×'+ratio.toFixed(ratio<10?1:1)+'</td>';
+      tr.addEventListener('mouseover',function(){focus(i);});
+      tr.addEventListener('mouseout',rowReset);
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ── 保存則パネル（尺度トグルに連動） ──────────────
+  var consSvg=document.getElementById('art-cons');
+  function cel(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+  function xOfC(v){ v=Math.max(v,100); return 60+(Math.log(v)/Math.LN10-LOMIN)/(LOMAX-LOMIN)*(860-60); }
+  function renderCons(){
+    var c=consSvg; while(c.firstChild) c.removeChild(c.firstChild);
+    var y=64;
+    var pv=DATA[0][mode], gv=DATA[5][mode];        // 平文 / g-code（現在の尺度）
+    var xp=xOfC(pv), xg=xOfC(gv);
+    var ratio=gv/pv, residue=gv-pv;
+    // ベースライン + 目盛
+    c.appendChild(cel('line',{x1:60,y1:y,x2:860,y2:y,stroke:'#26252a','stroke-width':1}));
+    [100,1000,10000,100000].forEach(function(t,i){
+      var x=xOfC(t);
+      c.appendChild(cel('line',{x1:x,y1:y-5,x2:x,y2:y+5,stroke:'#33313a','stroke-width':1}));
+      var tt=cel('text',{x:x,y:y+22,'text-anchor':'middle',fill:'#6b6660','font-size':10,'font-family':'var(--mono)'});
+      tt.textContent=['10²','10³','10⁴','10⁵'][i]; c.appendChild(tt);
+    });
+    // 残余スパン（破線）
+    c.appendChild(cel('line',{x1:xp,y1:y-22,x2:xg,y2:y-22,stroke:'#6b6660','stroke-width':1.5,'stroke-dasharray':'2 4'}));
+    c.appendChild(cel('line',{x1:xp,y1:y-27,x2:xp,y2:y-17,stroke:'#6b6660','stroke-width':1.5}));
+    c.appendChild(cel('line',{x1:xg,y1:y-27,x2:xg,y2:y-17,stroke:'#6b6660','stroke-width':1.5}));
+    var st=cel('text',{x:(xp+xg)/2,y:y-30,'text-anchor':'middle',fill:'#8b857a','font-size':11,'font-family':'var(--sans)'});
+    st.textContent='残余 L(D|M) ≈ '+fmt(residue)+' B ／ 平文が下流へ委ねていた分'; c.appendChild(st);
+    // 平文 点
+    c.appendChild(cel('circle',{cx:xp,cy:y,r:6,fill:'#cfc8b8'}));
+    var pt=cel('text',{x:xp,y:y+40,'text-anchor':'middle',fill:'#ece7db','font-size':12,'font-family':'var(--serif)'});
+    pt.textContent='平文 '+fmt(pv)+' B'; c.appendChild(pt);
+    var pt2=cel('text',{x:xp,y:y+55,'text-anchor':'middle',fill:'#8b857a','font-size':10,'font-family':'var(--sans)'});
+    pt2.textContent='L(M)小 · 残余大'; c.appendChild(pt2);
+    // g-code 点
+    c.appendChild(cel('circle',{cx:xg,cy:y,r:7,fill:'#d95a3c'}));
+    var gt=cel('text',{x:xg,y:y+40,'text-anchor':'middle',fill:'#ece7db','font-size':12,'font-family':'var(--serif)'});
+    gt.textContent='g-code '+fmt(gv)+' B'; c.appendChild(gt);
+    var gt2=cel('text',{x:xg,y:y+55,'text-anchor':'middle',fill:'#8b857a','font-size':10,'font-family':'var(--sans)'});
+    gt2.textContent='L(M)大 · 残余ほぼ無'; c.appendChild(gt2);
+    // 倍率（現在の尺度）
+    var mid=cel('text',{x:(xp+xg)/2,y:y+40,'text-anchor':'middle',fill:'#d95a3c','font-size':11,'font-family':'var(--mono)'});
+    mid.textContent='≈'+(ratio<100?ratio.toFixed(1):ratio.toFixed(0))+'× '+(mode==='gz'?'(gzip=L(M))':'(raw・冗長込み)'); c.appendChild(mid);
+  }
+
+  render(); renderTable(); renderCons();
+})();
+</script>
+
+</body>
+</html>

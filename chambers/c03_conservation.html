@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<title>記述長の会計恒等式（T2）</title>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+}
+*{box-sizing:border-box}
+#art-root{
+  background:var(--bg); color:var(--ink);
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  line-height:1.75; margin:0; padding:0 20px 90px;
+  -webkit-font-smoothing:antialiased;
+}
+.art-wrap{max-width:1020px; margin:0 auto}
+.art-mono{font-family:"SFMono-Regular",Menlo,monospace}
+.art-ui{font-family:-apple-system,"Helvetica Neue",sans-serif}
+
+/* depth indicator */
+.art-top{display:flex; justify-content:space-between; align-items:center;
+  padding:14px 0 6px; font-size:12px}
+.art-depth{display:flex; gap:6px; align-items:center; color:var(--muted)}
+.art-depth .art-ui{letter-spacing:.08em; font-size:10.5px; margin-right:4px}
+.art-dot{width:20px; height:6px; border-radius:1px; background:#26241f;
+  display:inline-block}
+.art-dot.on{background:var(--ai)}
+.art-up{color:var(--muted); text-decoration:none; font-size:12px;
+  border:1px solid #2a2822; border-radius:2px; padding:3px 9px}
+.art-up:hover{color:var(--ink); border-color:var(--ai)}
+
+h1{font-size:26px; font-weight:600; letter-spacing:.02em; margin:20px 0 4px}
+.art-tag{color:var(--muted); font-size:12.5px; letter-spacing:.14em;
+  font-family:-apple-system,sans-serif}
+.art-t2{border-left:2px solid var(--ai); padding:8px 0 8px 16px; margin:18px 0 6px;
+  font-size:15px}
+.art-t2 b{color:var(--ai); font-weight:600}
+.art-lead{color:#c7c1b4; font-size:14px; margin:14px 0 22px}
+.art-lead em{color:var(--shu); font-style:normal}
+
+/* controls */
+.art-ctrl{display:flex; flex-wrap:wrap; gap:7px; align-items:center;
+  margin:0 0 6px}
+.art-btn{font-family:-apple-system,sans-serif; font-size:12.5px;
+  background:#17161a; color:var(--muted); border:1px solid #2a2822;
+  border-radius:3px; padding:6px 12px; cursor:pointer; transition:.18s;
+  white-space:nowrap}
+.art-btn:hover{color:var(--ink); border-color:#4a463d}
+.art-btn.on{color:var(--bg); background:var(--ai); border-color:var(--ai);
+  font-weight:600}
+.art-sweep{margin-left:auto; color:var(--boku); border-color:#3a372f}
+.art-sweep.on{background:var(--boku); color:var(--bg); border-color:var(--boku)}
+.art-hint{font-size:11.5px; color:var(--muted); font-family:-apple-system,sans-serif;
+  margin:2px 0 10px}
+
+/* stage */
+.art-stage{border:1px solid #201e1a; border-radius:5px; background:#0b0b0d;
+  padding:8px 6px 4px; overflow-x:auto}
+svg{display:block; width:100%; height:auto; min-width:640px}
+.art-flowlabel{font-family:-apple-system,sans-serif; font-size:11px;
+  fill:var(--muted)}
+.art-nodelabel{font-family:-apple-system,sans-serif; font-size:12.5px}
+.art-byte{font-family:"SFMono-Regular",Menlo,monospace; font-size:12px}
+.art-ribbon{cursor:pointer; transition:opacity .15s}
+.art-ribbon.dim{opacity:.28}
+
+/* equation readout */
+.art-eq{display:flex; flex-wrap:wrap; align-items:baseline; gap:10px;
+  justify-content:center; margin:16px 0 4px; font-family:"SFMono-Regular",Menlo,monospace;
+  font-size:15px}
+.art-eq .art-lm{color:var(--ai)}
+.art-eq .art-res{color:var(--shu)}
+.art-eq .art-op{color:var(--muted); font-size:18px}
+.art-eq .art-tot{color:var(--ink); border-bottom:2px solid var(--boku); padding-bottom:1px}
+.art-eq .art-lab{font-family:-apple-system,sans-serif; font-size:10px;
+  color:var(--muted); display:block; text-align:center; letter-spacing:.04em}
+.art-eqcap{text-align:center; color:var(--muted); font-size:12px; margin:2px 0 26px}
+.art-eqcap b{color:var(--boku); font-weight:600}
+
+/* info panel */
+.art-info{background:#131217; border:1px solid #201e1a; border-radius:5px;
+  padding:12px 16px; margin:8px 0 26px; min-height:70px; font-size:13.5px}
+.art-info h4{margin:0 0 4px; font-size:13px; font-family:-apple-system,sans-serif;
+  letter-spacing:.04em}
+.art-info p{margin:0; color:#bdb7aa; font-size:13px}
+.art-info .art-c-ai{color:var(--ai)} .art-info .art-c-shu{color:var(--shu)}
+.art-info .art-c-boku{color:var(--boku)}
+
+/* two-col: inset chart + table */
+.art-cols{display:grid; grid-template-columns:1fr 1fr; gap:22px; margin:30px 0}
+@media(max-width:760px){.art-cols{grid-template-columns:1fr}}
+.art-sec h3{font-size:14px; font-family:-apple-system,sans-serif; letter-spacing:.05em;
+  color:var(--boku); margin:0 0 3px}
+.art-sec .art-sub{font-size:11.5px; color:var(--muted); margin:0 0 12px;
+  font-family:-apple-system,sans-serif}
+.art-log{width:100%; min-width:0}
+table{border-collapse:collapse; width:100%; font-size:12.5px}
+th,td{padding:5px 6px; text-align:right; border-bottom:1px solid #201e1a}
+th{color:var(--muted); font-family:-apple-system,sans-serif; font-weight:400;
+  font-size:11px; letter-spacing:.03em}
+td:first-child,th:first-child{text-align:left; font-family:-apple-system,sans-serif}
+.art-td-b{font-family:"SFMono-Regular",Menlo,monospace}
+tr.art-hl td{background:#17161a; color:var(--ink)}
+tr td:nth-child(4){color:var(--ai)}
+
+/* legend */
+.art-legend{display:flex; flex-wrap:wrap; gap:18px; margin:26px 0 10px;
+  font-family:-apple-system,sans-serif; font-size:12px; color:var(--muted)}
+.art-legend span{display:inline-flex; align-items:center; gap:7px}
+.art-sw{width:22px; height:9px; border-radius:1px; display:inline-block}
+
+/* footnote */
+.art-foot{border-top:1px solid #201e1a; margin-top:34px; padding-top:16px;
+  color:var(--muted); font-size:12px; line-height:1.85}
+.art-foot b{color:var(--boku); font-weight:600}
+.art-foot code{font-family:"SFMono-Regular",Menlo,monospace; color:#a49e91;
+  font-size:11.5px}
+.art-src{color:var(--residue); font-size:11px; margin-top:12px}
+</style>
+
+<div id="art-root"><div class="art-wrap">
+
+  <div class="art-top">
+    <div class="art-depth">
+      <span class="art-ui">DEPTH</span>
+      <span class="art-dot"></span><span class="art-dot on"></span>
+      <span class="art-dot"></span><span class="art-dot"></span><span class="art-dot"></span>
+      <span class="art-ui" style="margin-left:6px">層1 ／ 圧縮の内訳</span>
+    </div>
+    <a class="art-up" href="../index.html">▲ 浮上</a>
+  </div>
+
+  <span class="art-tag">T2 ・ 記述長の会計恒等式 ・ サンキー／フロー概念図</span>
+  <h1>記述長の配分図</h1>
+
+  <div class="art-t2">
+    <b>T2　記述長の会計恒等式</b>：基準符号化での上限を天井に固定すると、
+    <b>L(M)</b>＋<b>残余 L(D|M)</b> はつねに天井に等しい。ただしこれは経験的な保存則ではなく、
+    残余を「天井 − L(M)」と<b>定義した</b>ことの帰結——会計上の恒等式である。
+    記譜側 L(M) を軽くした分が残余として記譜の外（機械・現場・慣習・身体）に配分される、と読む。
+    ただし符号化を替えるたび規定する対象の具体度は変わり、情報は純粋に移動するのではなく付加も消失もする。
+  </div>
+
+  <p class="art-lead">
+    同じ一枚の壁 <em>W1（長さ3000・高さ2400・厚200・CLT・耐力壁）</em> を、
+    抽象な平文から具体な工具軌跡まで書き下す。平文はわずか <em>154 B</em> しか書かない——
+    残りは全部、機械や職人や慣習が黙って引き受けている。
+    形式を切り替えると L(M) と残余の配分は動くが、これは同じ情報の再配分ではない：
+    符号化ごとに<em>規定する対象の具体度が変わり</em>、選択が付加され含みが失われる。
+  </p>
+
+  <div class="art-ctrl" id="art-ctrl"></div>
+  <div class="art-hint art-ui">形式を選ぶ／棒をクリック／「▶ 掃引」で抽象→具体を通し見る。帯の太さは視認用の√スケール（保存の証拠ではない）、数値だけが実バイト。</div>
+
+  <div class="art-stage">
+    <svg id="art-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet"></svg>
+  </div>
+
+  <div class="art-eq" id="art-eq"></div>
+  <div class="art-eqcap">右辺の合計 <b>96,616 B</b> が動かないのは残余を「天井 − L(M)」と定義したから——保存則ではなく会計恒等式。天井自体はスライス解像度で動く（下記）。</div>
+
+  <div class="art-info" id="art-info">
+    <h4 class="art-ui" style="color:var(--boku)">読み方</h4>
+    <p>左の柱は本図の基準符号化（g-code raw）での上限を 1 に正規化したもの（＝情報の総量ではなく解像度依存の天井）。上の<span class="art-c-ai">藍の帯＝記譜の内 L(M)</span>（実際に書かれたバイト）、
+    下の<span class="art-c-shu">朱の帯＝記譜の外の残余 L(D|M)</span>（機械・現場・慣習・身体が引き受ける分）。
+    帯や節点にカーソルを合わせると担い手の説明が出る。</p>
+  </div>
+
+  <div class="art-cols">
+    <div class="art-sec">
+      <h3>記譜の内 L(M) ─ 拡大（対数）</h3>
+      <p class="art-sub">サンキーでは潰れる 154〜1,409 B の差を、対数軸で開く。棒をクリックで選択。</p>
+      <svg id="art-log" class="art-log" viewBox="0 0 420 220" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <div class="art-sec">
+      <h3>実測 ─ 壁のロゼッタストーン</h3>
+      <p class="art-sub">rosetta_measure.py 実行結果（2026-07-03）。gzip 後は情報量（MDL）寄りの目安。ただし本図の恒等式は raw で閉じ、gzip では和が一定にならない。</p>
+      <table id="art-table">
+        <thead><tr><th>形式</th><th>raw [B]</th><th>gzip [B]</th><th>残余 [B]</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="art-legend art-ui">
+    <span><i class="art-sw" style="background:var(--ai)"></i>藍＝記譜の内・情報／計算（L(M)・MDL）</span>
+    <span><i class="art-sw" style="background:var(--shu)"></i>朱＝記譜の外・物質／現場／政治（残余）</span>
+    <span><i class="art-sw" style="background:var(--boku)"></i>墨＝記譜そのもの（バイト列）</span>
+  </div>
+
+  <div class="art-foot">
+    <b>この図の測り方と正直な限界。</b>
+    測っているのは <span style="color:var(--ai)">L(M)＝raw バイト数</span>のみ（<code>rosetta_measure.py</code>）。
+    天井は最も具体な記譜 <b>g-code raw 96,616 B</b>（残余≈0）に取り、
+    各形式の <b>残余量＝96,616 − L(M)</b> を差分として置く。
+    したがって「L(M)＋残余＝一定」は経験的な保存則ではなく、残余をこの差分で<b>定義した</b>ことによる
+    <b>会計恒等式</b>にすぎない——各項を独立に測って初めて保存は検証されるが、本図はそれをしていない。
+    天井は基準符号化に依存し不変量ではない：スライスを 3mm ピッチ→1.5mm にすれば層数は 800→1600、
+    g-code raw も天井もほぼ倍へ動く。だから <b>「総量」ではなく「基準符号化での上限（解像度依存）」</b>と読むべきだ。
+    残余を <b>機械／現場／慣習／身体</b> に割った内訳は<b>概念的配分</b>である——
+    残余はバイトで直接は測れず、誰の身体が引き受けるかは <b>T3 配分の政治</b> の主題だからだ。
+    帯の太さは視認のための <b>√スケール正規化であって保存の証拠ではない</b>（どんなデータでも左柱は一杯に埋まる）。
+    数値ラベルだけが実バイトを表す。
+    測度を替えると保存は崩れる：gzip 後は g-code が 2,363 B まで畳める一方で各形式の gzip 和は一定にならない。
+    恒等式は raw でのみ閉じ、情報量（gzip／MDL）では成り立たない——
+    「軽い記譜」と「圧縮できる記譜」は別物で、平文の含みは非可逆な人間依存ゆえ圧縮不能。
+    <div class="art-src">出典：60_実装/rosetta_measure.py ／ 実装ノート_記述長の実測.md（W1: 高さ2400を3mmピッチで800層）。個人名は伏す。</div>
+  </div>
+
+</div></div>
+
+<script>
+(function(){
+  var TOTAL = 96616;
+  // forms: LM = raw bytes written into notation; w = conceptual carrier weights of residue
+  // carriers order: 機械, 現場, 慣習, 身体
+  var FORMS = [
+    {k:"平文",       full:"平文仕様（自然言語）", LM:154,   gz:150,  w:[.58,.18,.14,.10],
+      note:"「特記なき限り標準納まり」——含みを最大化し、意味の大半を人間へ委ねる。154 B しか書かず、残り 99.84% は記譜の外にある。"},
+    {k:"JSON",      full:"JSON（自己記述）",     LM:190,   gz:132,  w:[.57,.19,.14,.10],
+      note:"キー＝値の構造だけを書く。意味論は読み手に委ねたまま。raw は増えるが残余はほぼ動かない。"},
+    {k:"SVG",       full:"SVG 図面（ベクトル）", LM:409,   gz:228,  w:[.56,.14,.20,.10],
+      note:"寸法線と輪郭を併記。幾何の一部が記譜内へ入り、現場の実寸判断がわずかに痩せる。"},
+    {k:"IFC最小",   full:"IFC 最小（型付き STEP）", LM:948, gz:544, w:[.60,.10,.20,.10],
+      note:"IFCWALLSTANDARDCASE 等、強い存在論と幾何を明示。型付けが現場の解釈負担を記譜へ引き上げる。"},
+    {k:"IFC+Pset",  full:"IFC＋Pset（規制明示）", LM:1409, gz:753, w:[.66,.10,.09,.15],
+      note:"耐火60min・荷重・熱貫流0.18 を Pset で明文化。慣習・規制が記譜の内へ移り、慣習の残余が縮む。それでも総量の98.5%はなお外にある。"},
+    {k:"g-code",    full:"g-code（工具軌跡）",   LM:96616, gz:2363, w:[0,0,0,0],
+      note:"高さ2400を3mmピッチで800層、各層の輪郭を全行書き下す。機械へ委ねていた軌跡を一切委ねず記譜内へ全部出す——残余≈0。ただしこれは同じ情報の移動ではなく、解像度を固定して選択を全部書き切った過剰規定である。"}
+  ];
+  var CARRIERS = [
+    {name:"機械", cls:"c-shu", op:.62, desc:"機械が補う軌跡。800層×輪郭一周の積み方。平文が『どう積むか』を委ねた分。g-code はこれを記譜内へ全部書き出す。"},
+    {name:"現場", cls:"c-shu", op:.50, desc:"現場の判断。実寸合わせ・取り合い・建具開口の位置。IFC の幾何／型付けが一部を記譜へ引き上げる。"},
+    {name:"慣習", cls:"c-shu", op:.40, desc:"標準納まり。『特記なき限り標準納まりとする』。Pset（耐火60min・荷重・熱貫流0.18）が規制慣習を明文化する。"},
+    {name:"身体", cls:"c-shu", op:.30, desc:"暗黙知。材の癖・手の感覚。バイトに畳めない非可逆な人間依存——最後まで記譜の外に残る。"}
+  ];
+  var C_AI = getVar('--ai'), C_SHU = getVar('--shu'), C_BOKU = getVar('--boku'),
+      C_MUT = getVar('--muted'), C_INK = getVar('--ink');
+  function getVar(n){return getComputedStyle(document.getElementById('art-root')).getPropertyValue(n).trim();}
+  function fmt(n){return Math.round(n).toLocaleString('en-US');}
+
+  // ---- state vectors: [LM, mach, site, conv, body] in bytes ----
+  function vecOf(f){
+    var R = TOTAL - f.LM;
+    return [f.LM, R*f.w[0], R*f.w[1], R*f.w[2], R*f.w[3]];
+  }
+  var cur = vecOf(FORMS[0]).slice();
+  var target = cur.slice();
+  var idx = 0;
+
+  // ---- SVG geometry ----
+  var SVG_W=1000, SVG_H=500, TOP=34, BOT=470, COL_H=BOT-TOP;
+  var SRC_X0=78, SRC_X1=132, DST_X0=770, DST_X1=816, MIDX=(SRC_X1+DST_X0)/2;
+  var GAP=8; // gap between destination nodes
+  var svg = document.getElementById('art-svg');
+  var NS="http://www.w3.org/2000/svg";
+  var streamColors=[C_AI, C_SHU, C_SHU, C_SHU, C_SHU];
+  var streamOp=[0.85, 0.60, 0.49, 0.39, 0.30];
+  var dstLabels=["記譜（バイト列）","機械","現場","慣習","身体"];
+  var dstSub=["L(M)","軌跡","実寸判断","標準納まり","暗黙知"];
+
+  function el(tag,attrs){var e=document.createElementNS(NS,tag);
+    for(var k in attrs)e.setAttribute(k,attrs[k]); return e;}
+
+  function sqrtShares(v){
+    var s=v.map(function(x){return Math.sqrt(Math.max(0,x));});
+    var sum=s.reduce(function(a,b){return a+b;},0)||1;
+    return s.map(function(x){return x/sum;});
+  }
+
+  function build(){
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+    // defs gradients
+    var defs=el('defs',{});
+    streamColors.forEach(function(c,i){
+      var g=el('linearGradient',{id:'art-grad'+i,x1:'0',y1:'0',x2:'1',y2:'0'});
+      var a=el('stop',{offset:'0',"stop-color":c,"stop-opacity":streamOp[i]*0.7});
+      var b=el('stop',{offset:'1',"stop-color":c,"stop-opacity":streamOp[i]});
+      g.appendChild(a); g.appendChild(b); defs.appendChild(g);
+    });
+    svg.appendChild(defs);
+
+    // static labels
+    var lt=el('text',{x:SRC_X0-4,y:TOP-14,class:'art-flowlabel'}); lt.textContent='壁 W1 の記述長'; lt.setAttribute('fill',C_BOKU); svg.appendChild(lt);
+    var l2=el('text',{x:SRC_X0-4,y:TOP-1,class:'art-byte'}); l2.setAttribute('fill',C_MUT); l2.setAttribute('font-size','11'); l2.textContent='上限 96,616 B (基準符号化)'; svg.appendChild(l2);
+    var rl=el('text',{x:DST_X1+16,y:TOP-14,class:'art-flowlabel'}); rl.textContent='担い手'; rl.setAttribute('fill',C_MUT); svg.appendChild(rl);
+    // divider annotations
+    var inLab=el('text',{x:MIDX,y:TOP-14,class:'art-flowlabel','text-anchor':'middle'}); inLab.textContent='記譜の内 ─ 配分（会計恒等式） ─ 記譜の外'; inLab.setAttribute('fill',C_MUT); svg.appendChild(inLab);
+
+    // groups
+    ribGroup=el('g',{}); svg.appendChild(ribGroup);
+    srcGroup=el('g',{}); svg.appendChild(srcGroup);
+    dstGroup=el('g',{}); svg.appendChild(dstGroup);
+    labGroup=el('g',{}); svg.appendChild(labGroup);
+
+    // build persistent ribbon/node elements
+    ribbons=[]; dstRects=[]; dstTexts=[]; dstBytes=[]; srcSegs=[];
+    for(var i=0;i<5;i++){
+      var p=el('path',{class:'art-ribbon',fill:'url(#art-grad'+i+')',stroke:streamColors[i],'stroke-opacity':'0.25','stroke-width':'0.6'});
+      (function(ci){
+        p.addEventListener('mouseenter',function(){ hover(ci); dim(ci); });
+        p.addEventListener('mouseleave',function(){ unhover(); undim(); });
+        p.addEventListener('click',function(){ if(ci===0) select(idx); });
+      })(i);
+      ribGroup.appendChild(p); ribbons.push(p);
+
+      var ss=el('rect',{x:SRC_X0,width:SRC_X1-SRC_X0,fill:streamColors[i],'fill-opacity':streamOp[i]});
+      srcGroup.appendChild(ss); srcSegs.push(ss);
+
+      var dr=el('rect',{x:DST_X0,width:DST_X1-DST_X0,fill:streamColors[i],'fill-opacity':Math.min(1,streamOp[i]+0.12),rx:1});
+      (function(ci){
+        dr.style.cursor='pointer';
+        dr.addEventListener('mouseenter',function(){ hover(ci); dim(ci); });
+        dr.addEventListener('mouseleave',function(){ unhover(); undim(); });
+      })(i);
+      dstGroup.appendChild(dr); dstRects.push(dr);
+
+      var dt=el('text',{x:DST_X1+16,class:'art-nodelabel',fill:C_INK}); dt.textContent=dstLabels[i];
+      labGroup.appendChild(dt); dstTexts.push(dt);
+      var db=el('text',{x:DST_X1+16,class:'art-byte',fill:C_MUT}); labGroup.appendChild(db); dstBytes.push(db);
+    }
+    // source outline
+    srcOutline=el('rect',{x:SRC_X0,y:TOP,width:SRC_X1-SRC_X0,height:COL_H,fill:'none',stroke:C_BOKU,'stroke-opacity':'0.5','stroke-width':'1'});
+    srcGroup.appendChild(srcOutline);
+  }
+
+  var ribGroup,srcGroup,dstGroup,labGroup,ribbons,dstRects,dstTexts,dstBytes,srcSegs,srcOutline;
+
+  function ribbonPath(y0s,y1s,y0d,y1d){
+    return 'M '+SRC_X1+' '+y0s+
+      ' C '+MIDX+' '+y0s+' '+MIDX+' '+y0d+' '+DST_X0+' '+y0d+
+      ' L '+DST_X0+' '+y1d+
+      ' C '+MIDX+' '+y1d+' '+MIDX+' '+y1s+' '+SRC_X1+' '+y1s+' Z';
+  }
+
+  function draw(){
+    var sh=sqrtShares(cur);
+    // source stacking (no gaps, fills full column)
+    var yS=TOP;
+    var srcY=[];
+    for(var i=0;i<5;i++){var h=sh[i]*COL_H; srcY.push([yS,yS+h]); yS+=h;}
+    // destination stacking (with gaps)
+    var totGap=GAP*4, area=COL_H-totGap, yD=TOP, dstY=[];
+    for(var j=0;j<5;j++){var hd=sh[j]*area; dstY.push([yD,yD+hd]); yD+=hd+GAP;}
+
+    for(var k=0;k<5;k++){
+      ribbons[k].setAttribute('d',ribbonPath(srcY[k][0],srcY[k][1],dstY[k][0],dstY[k][1]));
+      srcSegs[k].setAttribute('y',srcY[k][0]);
+      srcSegs[k].setAttribute('height',Math.max(0,srcY[k][1]-srcY[k][0]));
+      var dh=Math.max(0,dstY[k][1]-dstY[k][0]);
+      dstRects[k].setAttribute('y',dstY[k][0]);
+      dstRects[k].setAttribute('height',dh);
+      var cy=(dstY[k][0]+dstY[k][1])/2;
+      dstTexts[k].setAttribute('y', dh<14 ? dstY[k][0]+ (k<2?2:9) : cy-1);
+      dstBytes[k].setAttribute('y', dh<14 ? dstY[k][0]+ (k<2?15:22) : cy+13);
+      dstBytes[k].textContent = fmt(cur[k])+' B'+(k===0?'':'');
+      dstRects[k].style.display = cur[k]<=0.5 ? 'none':'';
+      dstTexts[k].setAttribute('fill', cur[k]<=0.5? C_MUT : C_INK);
+    }
+  }
+
+  // ---- tween ----
+  var anim=null;
+  function ease(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;}
+  function tweenTo(v){
+    var from=cur.slice(), to=v.slice(), t0=performance.now(), D=760;
+    if(anim) cancelAnimationFrame(anim);
+    function step(now){
+      var t=Math.min(1,(now-t0)/D), e=ease(t);
+      for(var i=0;i<5;i++) cur[i]=from[i]+(to[i]-from[i])*e;
+      draw(); updateEq();
+      if(t<1) anim=requestAnimationFrame(step);
+    }
+    anim=requestAnimationFrame(step);
+  }
+
+  // ---- equation readout ----
+  var eq=document.getElementById('art-eq');
+  function updateEq(){
+    var lm=cur[0], res=cur[1]+cur[2]+cur[3]+cur[4];
+    eq.innerHTML=
+      '<span><span class="art-lab">記譜の内 L(M)</span><span class="art-lm">'+fmt(lm)+' B</span></span>'+
+      '<span class="art-op">＋</span>'+
+      '<span><span class="art-lab">記譜の外 残余 L(D|M)</span><span class="art-res">'+fmt(res)+' B</span></span>'+
+      '<span class="art-op">＝</span>'+
+      '<span><span class="art-lab">基準上限（恒等式）</span><span class="art-tot">'+fmt(lm+res)+' B</span></span>';
+  }
+
+  // ---- hover info ----
+  var info=document.getElementById('art-info');
+  var defaultInfo=info.innerHTML;
+  function hover(i){
+    if(i===0){
+      info.innerHTML='<h4 class="art-ui" style="color:var(--ai)">記譜の内 ─ L(M)＝'+fmt(cur[0])+' B</h4><p><span class="art-c-ai">実際にバイトとして書かれた分。</span>'+FORMS[idx].note+'</p>';
+    }else{
+      var c=CARRIERS[i-1];
+      info.innerHTML='<h4 class="art-ui" style="color:var(--shu)">記譜の外 ─ '+c.name+'（残余の担い手）＝'+fmt(cur[i])+' B</h4><p><span class="art-c-shu">'+c.desc+'</span></p>';
+    }
+  }
+  function unhover(){ info.innerHTML=defaultInfo; }
+  function dim(i){ ribbons.forEach(function(r,k){ if(k!==i) r.classList.add('dim'); }); }
+  function undim(){ ribbons.forEach(function(r){ r.classList.remove('dim'); }); }
+
+  // ---- controls ----
+  var ctrl=document.getElementById('art-ctrl');
+  var btns=[];
+  FORMS.forEach(function(f,i){
+    var b=document.createElement('button'); b.className='art-btn'; b.textContent=(i+1)+'  '+f.k;
+    b.addEventListener('click',function(){ stopSweep(); select(i); });
+    ctrl.appendChild(b); btns.push(b);
+  });
+  var sweepBtn=document.createElement('button');
+  sweepBtn.className='art-btn art-sweep'; sweepBtn.textContent='▶ 掃引';
+  sweepBtn.addEventListener('click',toggleSweep);
+  ctrl.appendChild(sweepBtn);
+
+  function select(i){
+    idx=i; target=vecOf(FORMS[i]);
+    tweenTo(target);
+    btns.forEach(function(b,k){ b.classList.toggle('on',k===i); });
+    updateLog();
+    updateTable();
+  }
+
+  // ---- sweep ----
+  var sweepTimer=null, sweepOn=false;
+  function toggleSweep(){ sweepOn? stopSweep(): startSweep(); }
+  function startSweep(){
+    sweepOn=true; sweepBtn.classList.add('on'); sweepBtn.textContent='❚❚ 停止';
+    var i=idx;
+    function next(){
+      i=(i+1)%FORMS.length; select(i);
+      sweepTimer=setTimeout(next, 1500);
+    }
+    sweepTimer=setTimeout(next, 900);
+  }
+  function stopSweep(){
+    sweepOn=false; sweepBtn.classList.remove('on'); sweepBtn.textContent='▶ 掃引';
+    if(sweepTimer) clearTimeout(sweepTimer);
+  }
+
+  // ---- inset log chart ----
+  var logSvg=document.getElementById('art-log');
+  var logBars=[];
+  function buildLog(){
+    var W=420,H=220, x0=64, x1=402, y0=16, rowH=(H-40)/FORMS.length;
+    var lo=Math.log10(100), hi=Math.log10(100000);
+    function sx(v){ return x0+(Math.log10(v)-lo)/(hi-lo)*(x1-x0); }
+    // gridlines at 100,1k,10k,100k
+    [100,1000,10000,100000].forEach(function(g){
+      var gx=sx(g);
+      logSvg.appendChild(el('line',{x1:gx,y1:y0-2,x2:gx,y2:H-18,stroke:'#201e1a','stroke-width':'1'}));
+      var t=el('text',{x:gx,y:H-6,'text-anchor':'middle','font-size':'9',fill:C_MUT}); t.setAttribute('font-family','SFMono-Regular,Menlo,monospace');
+      t.textContent=(g>=1000?(g/1000)+'k':g); logSvg.appendChild(t);
+    });
+    FORMS.forEach(function(f,i){
+      var yy=y0+i*rowH, bh=rowH*0.52;
+      var lab=el('text',{x:x0-6,y:yy+bh*0.5+4,'text-anchor':'end','font-size':'10',fill:C_MUT});
+      lab.setAttribute('font-family','-apple-system,sans-serif'); lab.textContent=f.k; logSvg.appendChild(lab);
+      var bg=el('rect',{x:x0,y:yy,width:x1-x0,height:bh,fill:'#141317',rx:1}); logSvg.appendChild(bg);
+      var bar=el('rect',{x:x0,y:yy,width:sx(f.LM)-x0,height:bh,fill:C_AI,'fill-opacity':'0.45',rx:1,style:'cursor:pointer'});
+      var val=el('text',{x:sx(f.LM)+5,y:yy+bh*0.5+4,'font-size':'10',fill:C_BOKU});
+      val.setAttribute('font-family','SFMono-Regular,Menlo,monospace'); val.textContent=fmt(f.LM);
+      if(sx(f.LM)>x1-70){ val.setAttribute('x',sx(f.LM)-5); val.setAttribute('text-anchor','end'); val.setAttribute('fill',C_INK); }
+      (function(ii){
+        bar.addEventListener('click',function(){ stopSweep(); select(ii); });
+        bg.setAttribute('style','cursor:pointer'); bg.addEventListener('click',function(){ stopSweep(); select(ii); });
+      })(i);
+      logSvg.appendChild(bar); logSvg.appendChild(val);
+      logBars.push({bar:bar,y:yy,h:bh});
+    });
+  }
+  function updateLog(){
+    logBars.forEach(function(o,i){
+      o.bar.setAttribute('fill-opacity', i===idx? '0.95':'0.4');
+    });
+  }
+
+  // ---- table ----
+  var tbody=document.querySelector('#art-table tbody');
+  function buildTable(){
+    FORMS.forEach(function(f,i){
+      var tr=document.createElement('tr');
+      var res=TOTAL-f.LM;
+      tr.innerHTML='<td>'+(i+1)+' '+f.k+'</td>'+
+        '<td class="art-td-b">'+fmt(f.LM)+'</td>'+
+        '<td class="art-td-b">'+fmt(f.gz)+'</td>'+
+        '<td class="art-td-b">'+fmt(res)+'</td>';
+      tr.style.cursor='pointer';
+      (function(ii){ tr.addEventListener('click',function(){ stopSweep(); select(ii); }); })(i);
+      tbody.appendChild(tr);
+    });
+  }
+  function updateTable(){
+    Array.prototype.forEach.call(tbody.children,function(tr,i){
+      tr.classList.toggle('art-hl',i===idx);
+    });
+  }
+
+  // ---- init ----
+  build(); buildLog(); buildTable();
+  draw(); updateEq();
+  select(0);
+})();
+</script>
+
+</body>
+</html>

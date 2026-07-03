@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>応用の地層 — 理論を測る道具</title>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+  --panel:#16161a; --panel2:#111114; --line:#26262b;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  --sans:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;
+  --mono:"SFMono-Regular",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:var(--serif); line-height:1.75;
+  -webkit-font-smoothing:antialiased; padding:0 0 72px;
+}
+.art-mono{font-family:var(--mono)}
+.art-wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+/* ── 深度インジケータ / 浮上 ─────────────── */
+.art-top{
+  display:flex;align-items:center;justify-content:space-between;
+  max-width:1080px;margin:0 auto;padding:11px 20px;font-size:11px;
+  font-family:var(--sans);letter-spacing:.02em;
+}
+.art-depth{display:flex;gap:6px;align-items:center;color:var(--muted)}
+.art-depth b{color:var(--boku);font-weight:600}
+.art-dots{display:flex;gap:4px;margin-left:6px}
+.art-dot{width:7px;height:7px;border-radius:50%;border:1px solid var(--residue)}
+.art-dot.on{background:var(--shu);border-color:var(--shu);box-shadow:0 0 6px rgba(217,90,60,.55)}
+.art-seed{margin-left:9px;color:var(--residue)}
+.art-up{color:var(--muted);text-decoration:none;border:1px solid var(--line);padding:3px 10px;border-radius:5px}
+.art-up:hover{color:var(--ink);border-color:var(--shu)}
+
+/* ── ヘッダ ─────────────────────────── */
+header.art-head{padding:26px 0 8px;border-top:1px solid var(--line);margin-top:2px}
+.art-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.30em;color:var(--shu);text-transform:uppercase;margin-bottom:14px}
+.art-title{font-size:29px;font-weight:600;letter-spacing:.04em;margin:0 0 10px;line-height:1.35}
+.art-title small{display:block;font-size:15px;color:var(--muted);font-weight:400;letter-spacing:.02em;margin-top:6px}
+.art-lede{font-size:14.5px;color:var(--ink);max-width:840px;margin:14px 0 4px}
+.art-lede b{color:var(--boku);font-weight:600}
+.art-lede .ai{color:var(--ai)} .art-lede .shu{color:var(--shu)}
+
+/* ── セクション見出し ─────────────────── */
+.art-sechead{display:flex;align-items:baseline;gap:12px;margin:44px 0 10px}
+.art-sechead .no{font-family:var(--mono);font-size:12px;color:var(--residue);letter-spacing:.14em}
+.art-sechead h2{font-size:18px;font-weight:600;letter-spacing:.05em;margin:0}
+.art-secsub{font-size:13px;color:var(--muted);max-width:820px;margin:0 0 8px}
+
+/* ── 集約ダイアグラム ─────────────────── */
+.art-diagram{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#141418,#0f0f12);padding:8px 8px 4px;margin:14px 0 6px;overflow-x:auto}
+.art-diagram svg{display:block;width:100%;height:auto;min-width:640px}
+.art-legend{display:flex;flex-wrap:wrap;gap:16px;font-family:var(--mono);font-size:11px;color:var(--muted);margin:8px 2px 2px;padding-bottom:6px}
+.art-legend span{display:inline-flex;align-items:center;gap:6px}
+.art-legend i{width:11px;height:11px;border-radius:2px;display:inline-block}
+
+/* ── カード群 ─────────────────────────── */
+.art-band{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--residue);margin:34px 0 12px;display:flex;align-items:center;gap:10px}
+.art-band::after{content:"";flex:1;height:1px;background:var(--line)}
+.art-band .cnt{color:var(--muted)}
+.art-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.art-card{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:15px 16px 16px;position:relative;overflow:hidden}
+.art-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+.art-card.ai::before{background:var(--ai)}
+.art-card.shu::before{background:var(--shu)}
+.art-card.boku::before{background:var(--boku)}
+.art-card .cn{font-size:15.5px;font-weight:600;letter-spacing:.02em;margin:0 0 2px}
+.art-card .cf{font-family:var(--mono);font-size:11px;letter-spacing:.02em;margin-bottom:11px}
+.art-card.ai .cf{color:var(--ai)} .art-card.shu .cf{color:var(--shu)} .art-card.boku .cf{color:var(--boku)}
+.art-card .cf .proto{color:var(--residue);border:1px solid var(--line);border-radius:3px;padding:1px 5px;margin-left:6px;letter-spacing:.06em;font-size:9.5px}
+.art-row{display:grid;grid-template-columns:74px 1fr;gap:9px;font-size:12.5px;line-height:1.6;padding:5px 0;border-top:1px solid #202024}
+.art-row:first-of-type{border-top:none}
+.art-row .k{font-family:var(--sans);font-size:10.5px;color:var(--residue);letter-spacing:.06em;padding-top:2px}
+.art-row .v{color:var(--ink)}
+.art-row.lim .v{color:var(--muted)}
+.art-row .v b{color:var(--boku);font-weight:600}
+.art-row .v code{font-family:var(--mono);font-size:11.5px;color:var(--ai)}
+.art-card.shu .art-row .v code,.art-card.boku .art-row .v code{color:var(--shu)}
+
+/* 制作台帳リンクカード */
+.art-card.live{border-color:rgba(217,90,60,.45);background:linear-gradient(180deg,#1a1513,#121012)}
+.art-live-link{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-family:var(--sans);font-size:12.5px;color:var(--shu);text-decoration:none;border:1px solid rgba(217,90,60,.5);border-radius:7px;padding:8px 13px;letter-spacing:.03em}
+.art-live-link:hover{background:rgba(217,90,60,.12);color:var(--ink)}
+.art-live-link .arw{font-family:var(--mono)}
+
+/* ── 横断／書き換え帯 ───────────────── */
+.art-cross{border:1px solid var(--line);border-left:3px solid var(--shu);border-radius:0 9px 9px 0;background:var(--panel2);padding:15px 18px;margin:20px 0;font-size:13.5px;color:var(--ink);max-width:900px}
+.art-cross b{color:var(--boku);font-weight:600}
+.art-cross code{font-family:var(--mono);font-size:12px;color:var(--shu)}
+.art-rewrite{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px}
+.art-rw{border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:13px 14px}
+.art-rw .t{font-family:var(--mono);font-size:10.5px;letter-spacing:.10em;color:var(--residue);margin-bottom:7px}
+.art-rw .a{font-size:12.5px;color:var(--muted)}
+.art-rw .a .to{color:var(--boku)}
+.art-rw .a .em{color:var(--shu)}
+
+/* ── フッタ ─────────────────────────── */
+.art-foot{margin-top:52px;padding-top:18px;border-top:1px solid var(--line);font-size:11.5px;color:var(--residue);line-height:1.7}
+.art-foot .src{max-width:880px;margin-bottom:9px}
+.art-foot b{color:var(--muted);font-weight:600}
+.art-foot a{color:var(--muted)}
+
+@media(max-width:560px){
+  .art-title{font-size:23px}
+  .art-cards{grid-template-columns:1fr}
+  .art-row{grid-template-columns:62px 1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="art-top">
+  <div class="art-depth">深度
+    <span class="art-dots">
+      <i class="art-dot"></i><i class="art-dot"></i><i class="art-dot"></i><i class="art-dot"></i><i class="art-dot on"></i>
+    </span>
+    <b style="margin-left:8px">応用の地層</b>
+    <span class="art-seed">種の発芽</span>
+  </div>
+  <a class="art-up" href="../index.html">▲ 浮上</a>
+</div>
+
+<div class="art-wrap">
+
+  <header class="art-head">
+    <div class="art-kicker">c21 · applications — instruments that measure the theory</div>
+    <h1 class="art-title">応用の地層 — 理論を測る道具
+      <small>発散二波の頂点に並んだ実験の種が、批判の往復を経て〈測れる問い＋それを測る道具〉へ発芽する</small>
+    </h1>
+    <p class="art-lede">
+      理論は測られてはじめて理論になる。ここに置かれた九つの応用は思弁の飾りではなく、<b>測定器</b>である——
+      それぞれが理論の一命題を<span class="ai">計測可能な量</span>へ翻訳し、その量を<span class="shu">誰が引き受けるか</span>まで名指す。
+      三つの理論軸（<b>有向の保存則・規則対基準・残余のコントロール権</b>）を横糸に、<b>現象学の柱</b>と<b>制作の背骨</b>を縦糸に、
+      二波の全応用を一枚に集約する。道具はすべて自らの<b>測定コスト</b>を出力に持つ——測ることが生む残余を、測ること。これが二波の規律である。
+    </p>
+  </header>
+
+  <!-- ══════════════ 集約ダイアグラム ══════════════ -->
+  <div class="art-sechead">
+    <span class="no">Ⅰ</span>
+    <h2>二波の集約 — 測る／誰が</h2>
+  </div>
+  <p class="art-secsub">中央に理論枠。左に何を測るか（計測系）、右に誰が引き受けるか（担い手）。下に測れなさを測れなさとして扱う現象学の柱。最下に一次実測を担う制作の背骨。</p>
+
+  <div class="art-diagram">
+    <svg viewBox="0 0 1000 740" role="img" aria-label="二波の集約ダイアグラム">
+      <defs>
+        <marker id="ah-boku" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#cfc8b8"/></marker>
+        <marker id="ah-ai" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6f9fd8"/></marker>
+        <marker id="ah-shu" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#d95a3c"/></marker>
+        <marker id="ah-res" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6b6660"/></marker>
+      </defs>
+
+      <style>
+        .dg-fr{fill:#141418;stroke-width:1.4}
+        .dg-t{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;fill:#ece7db}
+        .dg-h{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;font-weight:700}
+        .dg-m{font-family:"SFMono-Regular",Menlo,monospace}
+        .dg-cap{font-family:"SFMono-Regular",Menlo,monospace;fill:#6b6660;letter-spacing:.10em}
+        .dg-edge{font-family:"SFMono-Regular",Menlo,monospace;fill:#8b857a}
+      </style>
+
+      <!-- ── 中央上：理論枠 ── -->
+      <rect class="dg-fr" x="330" y="28" width="340" height="150" rx="10" stroke="#cfc8b8" fill="#17170f"/>
+      <text class="dg-cap" x="500" y="52" text-anchor="middle" font-size="10.5">THEORY FRAME · 墨</text>
+      <text class="dg-h dg-t" x="500" y="76" text-anchor="middle" font-size="16" fill="#cfc8b8">理論枠</text>
+      <text class="dg-t" x="500" y="102" text-anchor="middle" font-size="12.5">有向の保存則 T4 ＝ 整流</text>
+      <text class="dg-t" x="500" y="124" text-anchor="middle" font-size="12.5">規則 対 基準（Kaplow）</text>
+      <text class="dg-t" x="500" y="146" text-anchor="middle" font-size="12.5">残余のコントロール権</text>
+      <text class="dg-cap" x="500" y="168" text-anchor="middle" font-size="9.5" fill="#8b857a">三軸 · 保存されるのは向きを持つ差分</text>
+
+      <!-- ── 左：計測系 ── -->
+      <rect class="dg-fr" x="34" y="252" width="300" height="196" rx="10" stroke="#6f9fd8" fill="#0f1319"/>
+      <text class="dg-cap" x="184" y="276" text-anchor="middle" font-size="10.5" fill="#6f9fd8">MEASUREMENT · 藍</text>
+      <text class="dg-h dg-t" x="184" y="300" text-anchor="middle" font-size="15" fill="#6f9fd8">計測系 — 何を測るか</text>
+      <line x1="58" y1="314" x2="310" y2="314" stroke="#26343f" stroke-width="1"/>
+      <text class="dg-m" x="58" y="338" font-size="12" fill="#9db8d8">Rec-cost</text><text class="dg-t" x="150" y="338" font-size="11.5" fill="#b9b3a6">二復号者の復元コスト差</text>
+      <text class="dg-m" x="58" y="362" font-size="12" fill="#9db8d8">ΔL(M)</text><text class="dg-t" x="150" y="362" font-size="11.5" fill="#b9b3a6">多形式間の記述長差</text>
+      <text class="dg-m" x="58" y="386" font-size="12" fill="#9db8d8">β₁ 辺残余</text><text class="dg-t" x="150" y="386" font-size="11.5" fill="#b9b3a6">整合の穴＝clash位相</text>
+      <text class="dg-m" x="58" y="410" font-size="12" fill="#9db8d8">r / τ</text><text class="dg-t" x="150" y="410" font-size="11.5" fill="#b9b3a6">記譜密度と可読性下限</text>
+      <text class="dg-cap" x="184" y="434" text-anchor="middle" font-size="9.5" fill="#5f7fa8">量 · scalar / topological</text>
+
+      <!-- ── 右：担い手 ── -->
+      <rect class="dg-fr" x="666" y="252" width="300" height="196" rx="10" stroke="#d95a3c" fill="#19110e"/>
+      <text class="dg-cap" x="816" y="276" text-anchor="middle" font-size="10.5" fill="#d95a3c">BEARERS · 朱</text>
+      <text class="dg-h dg-t" x="816" y="300" text-anchor="middle" font-size="15" fill="#d95a3c">担い手 — 誰が</text>
+      <line x1="690" y1="314" x2="942" y2="314" stroke="#3a231c" stroke-width="1"/>
+      <text class="dg-m" x="690" y="338" font-size="12" fill="#e08a72">RFI · ρ</text><text class="dg-t" x="790" y="338" font-size="11.5" fill="#b9b3a6">隣接行列＋整流係数</text>
+      <text class="dg-m" x="690" y="362" font-size="12" fill="#e08a72">異方性</text><text class="dg-t" x="790" y="362" font-size="11.5" fill="#b9b3a6">デコーダ間の非整列残余</text>
+      <text class="dg-m" x="690" y="392" font-size="12" fill="#e08a72">三勾配</text>
+      <text class="dg-t" x="790" y="386" font-size="11" fill="#b9b3a6">賃金 / 拒否権 /</text>
+      <text class="dg-t" x="790" y="402" font-size="11" fill="#b9b3a6">可視性</text>
+      <text class="dg-cap" x="816" y="434" text-anchor="middle" font-size="9.5" fill="#a8583f">配分 · who absorbs the residue</text>
+
+      <!-- ── 下：現象学の柱 ── -->
+      <rect class="dg-fr" x="270" y="500" width="460" height="120" rx="10" stroke="#8b857a" fill="#131311"/>
+      <text class="dg-cap" x="500" y="524" text-anchor="middle" font-size="10.5" fill="#8b857a">PHENOMENOLOGY · 地</text>
+      <text class="dg-h dg-t" x="500" y="548" text-anchor="middle" font-size="15" fill="#cfc8b8">現象学の柱</text>
+      <text class="dg-t" x="500" y="573" text-anchor="middle" font-size="12">空白＝地 · 時間地平 · 間主観表面</text>
+      <text class="dg-t" x="500" y="596" text-anchor="middle" font-size="12" fill="#b9b3a6">測れなさを、測れなさとして扱う</text>
+      <text class="dg-cap" x="500" y="614" text-anchor="middle" font-size="9.5" fill="#6b6660">計量と現象学の両輪</text>
+
+      <!-- ── 最下：制作の背骨 ── -->
+      <rect class="dg-fr" x="270" y="648" width="460" height="72" rx="10" stroke="#d95a3c" fill="#160f0d" stroke-dasharray="1 0"/>
+      <text class="dg-cap" x="500" y="670" text-anchor="middle" font-size="10.5" fill="#d95a3c">MAKING BACKBONE · 制作 · 一次実測</text>
+      <text class="dg-t" x="500" y="692" text-anchor="middle" font-size="12" fill="#e6ddd0">折りロゼッタ＝RQ2 第二の一次実測</text>
+      <text class="dg-t" x="500" y="710" text-anchor="middle" font-size="12" fill="#e6ddd0">制作台帳＝一人称の計器（n=1）</text>
+
+      <!-- ── 矢印：計測系 → 理論枠（測る） ── -->
+      <path d="M334,300 C440,270 440,210 470,180" fill="none" stroke="#6f9fd8" stroke-width="1.6" marker-end="url(#ah-ai)"/>
+      <text class="dg-edge" x="404" y="228" font-size="11" fill="#6f9fd8">測る</text>
+
+      <!-- ── 矢印：担い手 → 理論枠（誰が） ── -->
+      <path d="M666,300 C560,270 560,210 530,180" fill="none" stroke="#d95a3c" stroke-width="1.6" marker-end="url(#ah-shu)"/>
+      <text class="dg-edge" x="566" y="228" font-size="11" fill="#d95a3c">誰が</text>
+
+      <!-- ── 矢印：理論枠 → 現象学の柱（測れなさ） ── -->
+      <path d="M500,180 L500,498" fill="none" stroke="#8b857a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ah-res)"/>
+      <text class="dg-edge" x="510" y="345" font-size="10.5" fill="#8b857a">測れなさを残す</text>
+
+      <!-- ── 横断：計測系・担い手 → 現象学 ── -->
+      <path d="M184,448 C184,480 300,500 320,510" fill="none" stroke="#3a3a40" stroke-width="1" stroke-dasharray="3 4" marker-end="url(#ah-res)"/>
+      <path d="M816,448 C816,480 700,500 680,510" fill="none" stroke="#3a3a40" stroke-width="1" stroke-dasharray="3 4" marker-end="url(#ah-res)"/>
+
+      <!-- ── 現象学 → 制作の背骨（一次実測へ落とす） ── -->
+      <path d="M500,620 L500,646" fill="none" stroke="#d95a3c" stroke-width="1.6" marker-end="url(#ah-shu)"/>
+      <text class="dg-edge" x="510" y="640" font-size="10" fill="#a8583f">実測へ</text>
+
+      <!-- 測定コスト行の注記 -->
+      <text class="dg-cap" x="500" y="736" text-anchor="middle" font-size="9.5" fill="#5a564f">全出力に「測定コスト行」M8 ＝ 測定自体が生む残余 が付く（自己適用）</text>
+    </svg>
+  </div>
+  <div class="art-legend">
+    <span><i style="background:#6f9fd8"></i>藍 — 情報・計算（計測系）</span>
+    <span><i style="background:#d95a3c"></i>朱 — 建築・物質・政治（担い手／制作）</span>
+    <span><i style="background:#cfc8b8"></i>墨 — 記譜・哲学（理論枠／現象学）</span>
+  </div>
+
+  <!-- ══════════════ 九つの応用 ══════════════ -->
+  <div class="art-sechead">
+    <span class="no">Ⅱ</span>
+    <h2>九つの応用 — 種の発芽</h2>
+  </div>
+  <p class="art-secsub">各応用に三行——何を測るか / どのスレッドの精緻化か / 正直な限界。プロトタイプはプロトタイプと明示する。</p>
+
+  <!-- 技術（藍）5 -->
+  <div class="art-band">技術 — 計測系の実装 <span class="cnt">藍 · 5</span></div>
+  <div class="art-cards">
+
+    <div class="art-card ai">
+      <div class="cn">残余メーター</div>
+      <div class="cf">residue_meter.py<span class="proto">PROTOTYPE</span></div>
+      <div class="art-row"><span class="k">何を測る</span><span class="v">同一対象を多形式で書いた <code>ΔL(M)</code> と、<b>二復号者</b>の <code>Rec-cost</code> 近似。翻訳で保存されない向きある残余を数値化。</span></div>
+      <div class="art-row"><span class="k">精緻化</span><span class="v">有向の保存則 <b>T4</b>／記述長の残余スレッドの一次実装。</span></div>
+      <div class="art-row lim"><span class="k">限界</span><span class="v">交絡が多い試作。復号者近似は理想化で、実測は単一符号化者に依存。</span></div>
+    </div>
+
+    <div class="art-card ai">
+      <div class="cn">RQ4 記述台帳</div>
+      <div class="cf">schema_rq4.py</div>
+      <div class="art-row"><span class="k">何を測る</span><span class="v">IFC 版間の<b>領域別成長</b>＋<code>WHERE</code> 制約増分を、Kaplow の<b>規則／基準</b>台帳へ写す。</span></div>
+      <div class="art-row"><span class="k">精緻化</span><span class="v">規則対基準スレッド／規格の成文化を法理論の語彙で記述。</span></div>
+      <div class="art-row lim"><span class="k">限界</span><span class="v"><b>検証でなく記述</b>。Pset 代理は type-level にとどまり、実インスタンスの拘束力は測らない。</span></div>
+    </div>
+
+    <div class="art-card ai">
+      <div class="cn">RFI 整流 ρ</div>
+      <div class="cf">rfi_rectifier.py<span class="proto">PROTOTYPE</span></div>
+      <div class="art-row"><span class="k">何を測る</span><span class="v">RFI 隣接行列＋<code>HHI/Gini</code> 集中度＋<b>整流係数 ρ</b>（三勾配：賃金／拒否権／可視性）。</span></div>
+      <div class="art-row"><span class="k">精緻化</span><span class="v">残余のコントロール権スレッド／整流の担い手を配分として測る。</span></div>
+      <div class="art-row lim"><span class="k">限界</span><span class="v">合成デモ。<code>Δρ</code> の<b>有意性ゲート必須</b>。実 RFI ログ未取得。</span></div>
+    </div>
+
+    <div class="art-card ai">
+      <div class="cn">整合半径 β₁</div>
+      <div class="cf">coherence_radius.py<span class="proto">PROTOTYPE</span></div>
+      <div class="art-row"><span class="k">何を測る</span><span class="v">辺残余 <code>β₁</code>（第一ベッチ数）＋<b>孤児ノード</b>＝clash 発火点の<b>位相的予測</b>。</span></div>
+      <div class="art-row"><span class="k">精緻化</span><span class="v">整合スレッド／整流の穴を計測系の位相量として定式化。</span></div>
+      <div class="art-row lim"><span class="k">限界</span><span class="v">合成例。<b>二木では退化</b>し β₁=0——単純構造では予測力を持たない。</span></div>
+    </div>
+
+    <div class="art-card ai">
+      <div class="cn">記譜密度プローブ</div>
+      <div class="cf">density_probe.py</div>
+      <div class="art-row"><span class="k">何を測る</span><span class="v">構成的<b>特徴数 r</b>＋可読性下限 <code>τ</code>（Goodman の充満／分節とは別物）。密度 ≠ 記述長。</span></div>
+      <div class="art-row"><span class="k">精緻化</span><span class="v">記譜密度スレッド／グッドマン記譜論の連続化を量として検証。</span></div>
+      <div class="art-row lim"><span class="k">限界</span><span class="v"><code>r</code> は<b>抽出器相対</b>——特徴抽出の選び方で値が動く。絶対量ではない。</span></div>
+    </div>
+  </div>
+
+  <!-- 設計（朱/墨）2 -->
+  <div class="art-band">設計 — レビューの様式 <span class="cnt">朱・墨 · 2</span></div>
+  <div class="art-cards">
+
+    <div class="art-card shu">
+      <div class="cn">切断点レビュー</div>
+      <div class="cf">under-specification review</div>
+      <div class="art-row"><span class="k">何を測る</span><span class="v">過少指定が〈<b>創造的余地</b>〉か〈<b>下流投棄</b>〉かを、<b>減衰曲線の形</b>で切り分ける様式。</span></div>
+      <div class="art-row"><span class="k">精緻化</span><span class="v">残余のコントロール権スレッド／「委ねる」と「押しつける」の弁別を設計判断に。</span></div>
+      <div class="art-row lim"><span class="k">限界</span><span class="v">閾値は<b>自己整合デモ</b>で定めたもので、外部の合意基準に接地していない。</span></div>
+    </div>
+
+    <div class="art-card boku">
+      <div class="cn">デコーダ異方性レビュー</div>
+      <div class="cf">decoder anisotropy review</div>
+      <div class="art-row"><span class="k">何を測る</span><span class="v">複数職能の<b>非整列残余</b>で「誰も引き受けていない<b>危険な空白</b>」を可視化する。</span></div>
+      <div class="art-row"><span class="k">精緻化</span><span class="v">現象学の柱（間主観表面）＋担い手スレッドの交差を設計会議の道具に。</span></div>
+      <div class="art-row lim"><span class="k">限界</span><span class="v"><b>完全テンソル未実装</b>。職能×残余の全対を張れておらず、対角の一部の可視化にとどまる。</span></div>
+    </div>
+  </div>
+
+  <!-- 制作（朱）2 -->
+  <div class="art-band">制作 — 一次実測の背骨 <span class="cnt">朱 · 2</span></div>
+  <div class="art-cards">
+
+    <div class="art-card shu">
+      <div class="cn">折りロゼッタ治具</div>
+      <div class="cf">folding rosetta jig<span class="proto">PROTOTYPE</span></div>
+      <div class="art-row"><span class="k">何を測る</span><span class="v">クリース → 折り → スキャン → <code>L(D|M)</code> 三層＋<b>緩和曲線</b>。RQ2 の<b>第二の一次実測装置</b>。</span></div>
+      <div class="art-row"><span class="k">精緻化</span><span class="v">記譜と物質のギャップスレッド／記述が身体秒へ吸収される過程を実測。</span></div>
+      <div class="art-row lim"><span class="k">限界</span><span class="v"><b>実物未接続</b>——治具設計は完成しているが、実際の折り・スキャン計測は未実施。</span></div>
+    </div>
+
+    <div class="art-card live">
+      <div class="cn">制作台帳</div>
+      <div class="cf" style="color:var(--shu)">c20_making_ledger · ブラウザで動く計器<span class="proto">PROTOTYPE</span></div>
+      <div class="art-row"><span class="k">何を測る</span><span class="v"><b>身体秒・破断・未来把持崩落</b>を制作の最中に記録し CSV 出力する。記譜バイト ⇄ 身体秒の二通貨会計。</span></div>
+      <div class="art-row"><span class="k">精緻化</span><span class="v">二通貨スレッド＋現象学の柱（時間地平の崩落）を<b>一人称の計器</b>に。</span></div>
+      <div class="art-row lim"><span class="k">限界</span><span class="v"><b>n=1</b>。単一軌道の記述であって率ではない。疲労・確信度など私秘な自己報告は載せない。</span></div>
+      <a class="art-live-link" href="./c20_making_ledger.html"><span class="arw">▸</span>制作台帳を開く — 実際に計器を動かす</a>
+    </div>
+  </div>
+
+  <!-- ══════════════ 横断の規律 ══════════════ -->
+  <div class="art-sechead">
+    <span class="no">Ⅲ</span>
+    <h2>横断の規律 — 測定を測る</h2>
+  </div>
+
+  <div class="art-cross">
+    全技術道具は出力に<b>「測定コスト行」</b>を持つ——<code>M8 ＝ 測定自体が生む残余</code>。
+    どの計器も、自分が何を捨て、どんな前提を置き、測る行為がどれだけの記述長・身体秒を消費したかを最後の一行に記す。
+    この<b>自己適用</b>——道具を自分自身へ向けること——こそが発散二波を貫く規律である。測る者は残余の外に立てない。
+  </div>
+
+  <p class="art-secsub" style="margin-top:26px">批判が理論を書き換えた三点——応用は批判の沈殿物である。</p>
+  <div class="art-rewrite">
+    <div class="art-rw">
+      <div class="t">REWRITE 01 · 保存則</div>
+      <div class="a"><span class="em">中立則</span> → <span class="to">有向則 T4</span><br>保存されるのは向きを持つ差分（整流）。中立な等号ではなく、非対称な流れとして書き直された。</div>
+    </div>
+    <div class="art-rw">
+      <div class="t">REWRITE 02 · 政治</div>
+      <div class="a">STS「<span class="em">殲滅</span>」の自己反駁 → <span class="to">三値会計</span>。残余は消えず、賃金・拒否権・可視性の三勾配へ配分される。</div>
+    </div>
+    <div class="art-rw">
+      <div class="t">REWRITE 03 · 現象学</div>
+      <div class="a"><span class="em">測ると消える</span>を測る → <span class="to">計量と現象学の両輪</span>。測れなさを測れなさとして残す柱を、計測系と並置した。</div>
+    </div>
+  </div>
+
+  <footer class="art-foot">
+    <div class="src">
+      理論母体：<b>中心の問い_有向の保存則（T4・整流）</b> ／ <b>規則対基準（Kaplow）</b> ／ <b>残余のコントロール権</b> ／
+      <b>blank_phenomen</b>（空白＝地・時間地平・間主観表面）。
+      計測系の実装：<b>residue_meter / schema_rq4 / rfi_rectifier / coherence_radius / density_probe</b>。
+      制作の背骨：<b>折りロゼッタ（RQ2 第二の一次実測）</b> ／ <b>making_ledger（一人称計器・n=1）</b>。
+      合成デモ・プロトタイプと明示した道具は、人間による反証実験の代替ではなく、理論命題を計測可能な量へ翻訳した<b>装置の試作</b>である。各値は「この対象・この制作でこう振れた」以上を主張しない。
+    </div>
+    接続：応用の地層（種の発芽）· 全九応用は三理論軸＋現象学の柱＋制作の背骨の一望図 ·
+    <a href="../index.html">▲ 浮上</a>
+  </footer>
+
+</div>
+</body>
+</html>

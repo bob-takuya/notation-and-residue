@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8;    /* 藍＝情報・計算 */
+  --shu:#d95a3c;   /* 朱＝建築・物質・政治 */
+  --boku:#cfc8b8;  /* 墨＝記譜・テキスト */
+  --residue:#6b6660; /* 残余 */
+  --line:#26262b;
+}
+*{box-sizing:border-box}
+.art-root{
+  background:var(--bg); color:var(--ink);
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  line-height:1.85; margin:0; padding:0 0 6rem;
+  -webkit-font-smoothing:antialiased;
+}
+.art-num,.art-mono{font-family:"SFMono-Regular",Menlo,monospace}
+.art-ui{font-family:-apple-system,"Hiragino Kaku Gothic ProN",sans-serif}
+
+/* ---- 深度インジケータ + 浮上 ---- */
+.art-topbar{
+  position:sticky; top:0; z-index:20;
+  display:flex; justify-content:space-between; align-items:center;
+  padding:.55rem 1.1rem;
+  background:linear-gradient(to bottom,rgba(14,14,16,.96),rgba(14,14,16,.72));
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(4px);
+}
+.art-depth{display:flex; gap:5px; align-items:center}
+.art-depth .art-dot{
+  width:8px; height:8px; border-radius:50%;
+  border:1px solid var(--residue); background:transparent;
+}
+.art-depth .art-dot.on{background:var(--shu); border-color:var(--shu); box-shadow:0 0 8px rgba(217,90,60,.6)}
+.art-depth .art-lab{font-size:.66rem; color:var(--muted); letter-spacing:.12em; margin-left:.5rem}
+.art-up{
+  font-family:-apple-system,sans-serif; font-size:.72rem; letter-spacing:.14em;
+  color:var(--muted); text-decoration:none; border:1px solid var(--line);
+  padding:.2rem .6rem; border-radius:2px; transition:.2s;
+}
+.art-up:hover{color:var(--ink); border-color:var(--residue)}
+
+.art-wrap{max-width:940px; margin:0 auto; padding:0 1.3rem}
+
+/* ---- ヘッダ ---- */
+.art-head{padding:3.2rem 0 1.4rem; border-bottom:1px solid var(--line)}
+.art-kicker{
+  font-family:-apple-system,sans-serif; font-size:.68rem; letter-spacing:.32em;
+  color:var(--shu); text-transform:uppercase; margin-bottom:1rem;
+}
+.art-title{font-size:2.15rem; line-height:1.3; margin:0 0 .8rem; font-weight:600; letter-spacing:.01em}
+.art-sub{color:var(--muted); font-size:1rem; max-width:640px}
+.art-formula{
+  margin-top:1.3rem; font-family:"SFMono-Regular",Menlo,monospace; font-size:.82rem;
+  color:var(--boku); background:rgba(255,255,255,.02); border:1px solid var(--line);
+  border-left:2px solid var(--ai); padding:.7rem .9rem; border-radius:2px; line-height:1.7;
+}
+.art-formula b{color:var(--ai); font-weight:400}
+
+/* ---- セクション ---- */
+.art-sec{padding:2.6rem 0 .6rem}
+.art-h{font-size:1.28rem; margin:0 0 .5rem; font-weight:600}
+.art-h .art-idx{font-family:"SFMono-Regular",Menlo,monospace; font-size:.8rem; color:var(--shu); margin-right:.6rem}
+.art-lede{color:var(--muted); font-size:.94rem; margin:0 0 1.3rem; max-width:660px}
+
+/* ---- チャート容器 ---- */
+.art-panel{
+  background:linear-gradient(180deg,rgba(255,255,255,.015),rgba(255,255,255,0));
+  border:1px solid var(--line); border-radius:4px; padding:1.1rem 1.1rem .7rem;
+  overflow-x:auto;
+}
+.art-svgbox{min-width:520px}
+svg{display:block; max-width:100%; height:auto}
+.art-cap{font-size:.74rem; color:var(--muted); margin-top:.5rem; font-family:-apple-system,sans-serif}
+
+/* ---- 凡例 & トグル ---- */
+.art-legend{display:flex; flex-wrap:wrap; gap:.35rem 1rem; margin:.2rem 0 1rem; font-family:-apple-system,sans-serif; font-size:.76rem}
+.art-lg{display:flex; align-items:center; gap:.4rem; cursor:pointer; color:var(--muted); transition:.15s; user-select:none}
+.art-lg:hover{color:var(--ink)}
+.art-lg.dim{opacity:.32}
+.art-lg .sw{width:20px; height:3px; border-radius:2px; display:inline-block}
+.art-lg .sw.dash{height:0; border-top:2px dashed var(--residue)}
+
+.art-toggle{display:inline-flex; border:1px solid var(--line); border-radius:3px; overflow:hidden; font-family:-apple-system,sans-serif; font-size:.74rem; margin-bottom:1rem}
+.art-toggle button{
+  background:transparent; color:var(--muted); border:0; padding:.35rem .8rem; cursor:pointer; letter-spacing:.05em;
+}
+.art-toggle button.on{background:rgba(111,159,216,.14); color:var(--ai)}
+
+/* ---- ツールチップ ---- */
+.art-tip{
+  position:fixed; pointer-events:none; z-index:50; opacity:0; transition:opacity .12s;
+  background:#17171b; border:1px solid var(--residue); border-radius:3px;
+  padding:.5rem .65rem; font-family:"SFMono-Regular",Menlo,monospace; font-size:.72rem;
+  color:var(--ink); box-shadow:0 6px 24px rgba(0,0,0,.5); max-width:230px; line-height:1.55;
+}
+.art-tip .t-t{color:var(--boku); font-family:-apple-system,sans-serif; font-size:.7rem; letter-spacing:.04em; margin-bottom:.2rem}
+.art-tip b{color:var(--shu)}
+
+/* ---- 数値カード ---- */
+.art-cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.7rem; margin:1.4rem 0}
+.art-card{border:1px solid var(--line); border-radius:4px; padding:.85rem .9rem; background:rgba(255,255,255,.012)}
+.art-card .k{font-family:-apple-system,sans-serif; font-size:.68rem; letter-spacing:.08em; color:var(--muted); margin-bottom:.35rem}
+.art-card .v{font-family:"SFMono-Regular",Menlo,monospace; font-size:1.5rem; color:var(--ink)}
+.art-card .v .mul{font-size:.9rem; color:var(--shu); margin-left:.35rem}
+.art-card .d{font-size:.72rem; color:var(--muted); margin-top:.3rem}
+.art-card.flip{border-color:rgba(217,90,60,.4)}
+.art-card.flip .v{color:var(--shu)}
+
+/* ---- 本文注記 ---- */
+.art-note{font-size:.95rem; color:var(--ink); max-width:680px; margin:1.4rem 0}
+.art-note b{color:var(--shu); font-weight:600}
+.art-note .ai{color:var(--ai)}
+.art-note em{color:var(--boku); font-style:normal; border-bottom:1px dotted var(--residue)}
+
+.art-resline{
+  display:flex; align-items:flex-start; gap:.7rem; margin:1.6rem 0 .4rem;
+  padding:.9rem 1rem; border:1px dashed var(--residue); border-radius:4px;
+  background:rgba(107,102,96,.06);
+}
+.art-resline .mk{color:var(--residue); font-family:"SFMono-Regular",Menlo,monospace; font-size:.9rem; flex-shrink:0}
+.art-resline p{margin:0; font-size:.9rem; color:var(--muted)}
+.art-resline b{color:var(--boku)}
+
+.art-foot{margin-top:3rem; padding-top:1.2rem; border-top:1px solid var(--line); font-size:.74rem; color:var(--muted); font-family:-apple-system,sans-serif; line-height:1.7}
+.art-foot code{font-family:"SFMono-Regular",Menlo,monospace; color:var(--boku)}
+</style>
+
+<div class="art-root">
+  <div class="art-topbar">
+    <div class="art-depth" title="深度 層2 ／ 記述の再編が起こる中間層">
+      <span class="art-dot"></span><span class="art-dot"></span>
+      <span class="art-dot on"></span><span class="art-dot"></span>
+      <span class="art-dot"></span>
+      <span class="art-lab">層 2 ／ 記述の再編</span>
+    </div>
+    <a class="art-up" href="../index.html">▲ 浮上</a>
+  </div>
+
+  <div class="art-wrap">
+
+    <header class="art-head">
+      <div class="art-kicker">朱 ／ 建築・物質・政治 · RQ4 スキーマの政治</div>
+      <h1 class="art-title">スキーマ進化の複雑度</h1>
+      <p class="art-sub">
+        <b style="color:var(--shu)">IFC という単一スキーマ</b>の三版だけを実測する（一般の「スキーマ進化」ではない）。スキーマ記述長 <span class="art-num">L(M)</span> は、
+        建築の暗黙知をどれだけ明示規則へ移し替えたかの化石記録である。ここで見たいのは総量の膨張ではなく、
+        <em>その内訳がどう組み替わったか</em>——少なくとも一部の指標が単調でない、という一点である。
+        <br><span style="color:var(--residue);font-size:.86rem">標本は3スナップショット（2007／2013／2024）のみ。<b style="color:var(--residue)">n=3 のため回帰も外挿も行わず</b>、以下はすべて「傾向」ではなく<em style="color:var(--residue)">二つの遷移の記述</em>に限定する。</span>
+      </p>
+      <div class="art-formula">
+        圧縮 <b>L(M)</b>（スキーマ＝規則の記述長） ＋ 残余 <b>L(D|M)</b>（各モデル実例が個別に背負う逸脱）<br>
+        ＝ 保存。&nbsp;スキーマを厚くする(<b>L(M)</b>↑)とは、実例側の残余(<b>L(D|M)</b>)を規則側へ引き取る作業に他ならない。
+      </div>
+    </header>
+
+    <!-- ============ 1. 指数化した成長曲線 ============ -->
+    <section class="art-sec">
+      <h2 class="art-h"><span class="art-idx">1</span>指標ごとの二つの遷移</h2>
+      <p class="art-lede">
+        IFC2x3(2007) を基準100として指数化。横軸は<b style="color:var(--boku)">実年に比例配置</b>（6年と11年で非等間隔）したので、傾き＝年あたりの変化量として読める。
+        制約規則(WHERE)は累積では最も伸びるが、その増分は<em>最初の遷移に集中</em>している。継承の深さは三版とも平坦。
+      </p>
+
+      <div class="art-toggle" id="art-mode">
+        <button data-mode="index" class="on">指数（基準=100）</button>
+        <button data-mode="raw">実数</button>
+      </div>
+
+      <div class="art-legend" id="art-legend"></div>
+
+      <div class="art-panel">
+        <div class="art-svgbox"><svg id="art-lines" viewBox="0 0 720 380" role="img" aria-label="IFC三世代の指標成長曲線"></svg></div>
+        <div class="art-cap">横軸は実年（2007／2013／2024）に比例。区間は6年と11年で非等間隔。各点にカーソル／タップで実測値。凡例クリックで系列の表示切替。</div>
+      </div>
+
+      <div class="art-cards">
+        <div class="art-card">
+          <div class="k">ENTITY 定義数</div>
+          <div class="v">876<span class="mul">×1.34</span></div>
+          <div class="d">653 → 776 → 876</div>
+        </div>
+        <div class="art-card">
+          <div class="k">WHERE 制約規則</div>
+          <div class="v">777<span class="mul">×2.14</span></div>
+          <div class="d">363 →<b style="color:var(--shu)">+314</b>→ 677 →+100→ 777<br><span style="opacity:.7">年率 約52/年 → 約9/年（減速）</span></div>
+        </div>
+        <div class="art-card">
+          <div class="k">継承 最大深度</div>
+          <div class="v">9<span class="mul">×1.00</span></div>
+          <div class="d">9 → 9 → 9（不変）</div>
+        </div>
+        <div class="art-card flip">
+          <div class="k">IfcRel* 関係実体</div>
+          <div class="v">51<span class="mul">↓↑</span></div>
+          <div class="d">51 → 48 → 51（非単調）</div>
+        </div>
+      </div>
+
+      <p class="art-note">
+        制約規則 <span class="ai">WHERE</span> は累積で <b>×2.14</b>、実体数の <b>×1.34</b> を上回る。ただし「最も速く増える」わけではない——
+        増分 +414 のうち <b>+314 は 2007→2013 の一撃</b>（年率 約52）で、2013→2024 は +100（年率 約9）へ減速している。累積倍率はこの前傾を隠す。
+        それでも増分の重心が「新しい物の名前」より <em>「既存の物が満たすべき条件」</em> に寄っている、という二版分の観察は残る——
+        以前は設計者の頭の中や運用ルールにあった暗黙知を、機械可読な述語へ回収する動きである。
+        <span class="ai">継承深度は 9 → 9 → 9 で不変だった</span>（最深チェーンは三版とも伸びていない）。これが設計意図なのか、たまたま最深の1本が動かなかっただけなのかは、本データ（計数のみ）からは判定できない。
+      </p>
+    </section>
+
+    <!-- ============ 2. IfcRel* の二相運動（反例） ============ -->
+    <section class="art-sec">
+      <h2 class="art-h"><span class="art-idx">2</span>反例：単調でない一系列</h2>
+      <p class="art-lede">
+        検証したい直観を明示形にする——<em>「すべての指標が版ごとに単調増加する」</em>。これを崩すには非単調な系列が一つあれば足りる。
+        <span class="art-mono">IfcRel*</span>（オブジェクト間の関係を担う実体群）が 51 → <b style="color:var(--shu)">48</b> → 51 と、いったん<em>減って</em>戻る。
+        ただし振幅は <b style="color:var(--shu)">Δ3（総数の約6%）</b>と小さく、n=3 では定義変更や計数境界のブレでも生じうる規模である。断言できるのは「単調ではなかった」ことまでで、「再編」の実質は数だけからは決まらない。
+      </p>
+
+      <div class="art-panel">
+        <div class="art-svgbox"><svg id="art-rel" viewBox="0 0 720 300" role="img" aria-label="IfcRel関係実体数の非単調な推移"></svg></div>
+        <div class="art-cap"><b style="color:var(--shu)">注意：縦軸はゼロ起点でない。</b>44–53 の窓（全高わずか9目盛）に切り詰め、Δ3の谷を実寸の約7倍に拡大している。ゼロ起点なら谷はほぼ見えない。破線は「単調増加を仮定した場合」の例示であり、傾き（+1.5/版）は説明用の任意値——検証された帰無仮説ではない。</div>
+      </div>
+
+      <div class="art-resline">
+        <span class="mk">≠</span>
+        <p>
+          単調増加なら折れ線は右肩上がりの直線になるはず（破線）。実測はいったん谷へ落ち、再上昇する。
+          解釈仮説としては——<b>IFC4 で統合・淘汰された関係型が、IFC4.3 で交通・土木インフラ対応のために新たに増設された</b>。
+          もしそうなら、総数が「元に戻った」だけで中身の顔ぶれは入れ替わっており、数の保存は内容の保存ではない。
+          <span style="color:var(--residue)">ただし、谷が本当に型の入れ替えなのか、定義変更に伴う計数アーティファクトなのかは、消えた型・増えた型の名寄せが要る——本チャンバーの計数だけからは確認できない（要検証）。</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 3. Proxy の降格と残余の再配分 ============ -->
+    <section class="art-sec">
+      <h2 class="art-h"><span class="art-idx">3</span>IFC4.3 で観測された単一の再配置</h2>
+      <p class="art-lede">
+        <span class="art-mono">IfcBuildingElementProxy</span> は、既存の分類に収まらない要素を受ける<em>その他箱</em>——スキーマ内の残余置き場だった。
+        <b style="color:var(--shu)">2007→2013 は完全に不変</b>で、動いたのは <b style="color:var(--shu)">IFC4.3 の一度きり</b>：この箱が減り、代わりに <span class="art-mono">IfcBuiltElement</span> 系の名前つき実体が現れる。
+        差は 1〜2 実体と小さい。以下は「パターン」ではなく<em>この単一の再配置</em>の記述であり、残余が匿名の箱から命名された実体へ移動した（T2）／誰の下に置くかが政治である（T3）というのは<b style="color:var(--shu)">解釈仮説（要検証）</b>である。
+      </p>
+
+      <div class="art-panel">
+        <div class="art-svgbox"><svg id="art-proxy" viewBox="0 0 720 300" role="img" aria-label="Proxyとbuilding要素の再配分"></svg></div>
+        <div class="art-cap">building要素の内訳。命名済み BuildingElement（朱・実線）／新設 BuiltElement（藍）／その他箱 Proxy（残余・破線）。</div>
+      </div>
+
+      <p class="art-note">
+        Proxy が <b>3 → 3 → 2</b> と減り、同時に built 系実体が <span class="ai">0 → 0 → 2</span> と現れる——いずれも動いたのは
+        <b>IFC4→IFC4.3 の一度だけ</b>、大きさは 1〜2 実体にすぎない。単一遷移・微小差なので、これを一般法則として読むことはできない。
+        そのうえで<em>解釈仮説</em>を述べれば：<em>「分類できないもの」を分類できるものへ昇格させる</em>操作は、
+        何を正規の建築要素として認めるかという規範に触れうる。もしこの読みが正しければ、スキーマ更新は語彙表の改訂であると同時に
+        <b>残余をどの型に背負わせるかの配分</b>でもある——が、それは 1 事例からの推測であり、他の版・他の系統での再現を要する（要検証）。
+      </p>
+    </section>
+
+    <footer class="art-foot">
+      出典：<code>60_実装/out/schema_evolution.json</code>（IFC2X3_TC1 / IFC4 / IFC4X3_ADD2 の EXPRESS スキーマを静的解析）。
+      指標は ENTITY 定義数・WHERE 制約規則総数・IfcRel* 実体数・継承最大深度・subtype 辺数・gzip 記述長。<br>
+      三系譜のうち本チャンバーは <span style="color:var(--shu)">朱（建築・物質・政治）</span>に <span style="color:var(--ai)">藍（情報・計算）</span>が交差する地点にある。
+    </footer>
+
+  </div>
+</div>
+
+<div class="art-tip" id="art-tip"></div>
+
+<script>
+(function(){
+  var C={ai:'#6f9fd8',shu:'#d95a3c',boku:'#cfc8b8',residue:'#6b6660',muted:'#8b857a',ink:'#ece7db',line:'#26262b'};
+  var GENS=['IFC2x3','IFC4','IFC4.3'];
+  var YEARS=['2007','2013','2024'];
+  // 実年に比例した横位置：区間は6年（2007→2013）と11年（2013→2024）で非等間隔
+  var FRAC=[0, 6/17, 1];
+  var tip=document.getElementById('art-tip');
+
+  function showTip(html,e){
+    tip.innerHTML=html; tip.style.opacity='1';
+    var x=e.clientX+14, y=e.clientY+14;
+    if(x+240>window.innerWidth) x=e.clientX-234;
+    if(y+90>window.innerHeight) y=e.clientY-90;
+    tip.style.left=x+'px'; tip.style.top=y+'px';
+  }
+  function hideTip(){tip.style.opacity='0';}
+  function svgEl(t,a){var e=document.createElementNS('http://www.w3.org/2000/svg',t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+
+  /* ===== データ ===== */
+  var SERIES=[
+    {key:'where', label:'WHERE 制約規則', color:C.ai,  vals:[363,677,777], w:2.6, note:'暗黙知の明示化'},
+    {key:'sub',   label:'subtype 継承辺', color:'#8faec0', vals:[552,717,815], w:1.6, note:'分類の枝分かれ'},
+    {key:'ent',   label:'ENTITY 定義数', color:C.shu, vals:[653,776,876], w:2.6, note:'物の名前'},
+    {key:'gzip',  label:'記述長 gzip', color:C.boku, vals:[46219,57799,63717], w:1.6, note:'圧縮後バイト'},
+    {key:'rel',   label:'IfcRel* 関係実体', color:'#c98b6a', vals:[51,48,51], w:2.2, note:'非単調'},
+    {key:'depth', label:'継承 最大深度', color:C.residue, vals:[9,9,9], w:1.6, dash:true, note:'不変'}
+  ];
+
+  /* ===== 1. 成長曲線 ===== */
+  var svg=document.getElementById('art-lines');
+  var W=720,H=380, mL=54,mR=118,mT=26,mB=44;
+  var pw=W-mL-mR, ph=H-mT-mB;
+  var mode='index';
+  var hidden={};
+
+  function xAt(i){return mL + pw*FRAC[i];}
+  function seriesIndexed(s){var b=s.vals[0];return s.vals.map(function(v){return v/b*100;});}
+
+  function drawLines(){
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+    // y domain
+    var yMax,yMin,fmt;
+    if(mode==='index'){yMin=90;yMax=220;fmt=function(v){return v.toFixed(0);};}
+    else {yMin=0;yMax=1000;fmt=function(v){return v;};}
+    function yAt(v){return mT+ph-(v-yMin)/(yMax-yMin)*ph;}
+
+    // grid + y ticks
+    var ticks = mode==='index'?[100,140,180,220]:[0,250,500,750,1000];
+    ticks.forEach(function(t){
+      var y=yAt(t);
+      svg.appendChild(svgEl('line',{x1:mL,y1:y,x2:mL+pw,y2:y,stroke:C.line,'stroke-width':1}));
+      var tx=svgEl('text',{x:mL-8,y:y+3.5,'text-anchor':'end',fill:C.muted,'font-size':10,'font-family':'monospace'});
+      tx.textContent=fmt(t); svg.appendChild(tx);
+    });
+    if(mode==='index'){ // baseline 100 emphasised
+      var yb=yAt(100);
+      svg.appendChild(svgEl('line',{x1:mL,y1:yb,x2:mL+pw,y2:yb,stroke:C.residue,'stroke-width':1,'stroke-dasharray':'2 3'}));
+    }
+
+    // x labels (generations)
+    GENS.forEach(function(g,i){
+      var x=xAt(i);
+      svg.appendChild(svgEl('line',{x1:x,y1:mT,x2:x,y2:mT+ph,stroke:C.line,'stroke-width':1}));
+      var t1=svgEl('text',{x:x,y:mT+ph+18,'text-anchor':'middle',fill:C.ink,'font-size':11,'font-family':'monospace'});
+      t1.textContent=g; svg.appendChild(t1);
+      var t2=svgEl('text',{x:x,y:mT+ph+32,'text-anchor':'middle',fill:C.muted,'font-size':9,'font-family':'sans-serif'});
+      t2.textContent=YEARS[i]; svg.appendChild(t2);
+    });
+
+    // series
+    SERIES.forEach(function(s){
+      if(hidden[s.key]) return;
+      var pts=(mode==='index')?seriesIndexed(s):s.vals.map(function(v){return mode==='raw'&&s.key==='gzip'?v/70:v;});
+      // gzip in raw mode is huge; scale it to fit and mark
+      var scaleNote = (mode==='raw'&&s.key==='gzip');
+      var d='';
+      pts.forEach(function(v,i){ d+=(i?'L':'M')+xAt(i)+' '+yAt(v)+' '; });
+      var path=svgEl('path',{d:d,fill:'none',stroke:s.color,'stroke-width':s.w,'stroke-linejoin':'round','stroke-linecap':'round'});
+      if(s.dash) path.setAttribute('stroke-dasharray','5 5');
+      path.style.opacity=0; svg.appendChild(path);
+      var len = path.getTotalLength?path.getTotalLength():400;
+      path.style.transition='opacity .5s'; requestAnimationFrame(function(){path.style.opacity=s.dash?.8:1;});
+
+      // end label
+      var lx=xAt(2)+8, ly=yAt(pts[2]);
+      var el=svgEl('text',{x:lx,y:ly+3.5,fill:s.color,'font-size':10,'font-family':'sans-serif'});
+      el.textContent=s.label.split(' ')[0]+(scaleNote?' ÷70':''); svg.appendChild(el);
+
+      // points
+      pts.forEach(function(v,i){
+        var cx=xAt(i),cy=yAt(v);
+        var c=svgEl('circle',{cx:cx,cy:cy,r:4.5,fill:C.bg||'#0e0e10',stroke:s.color,'stroke-width':2,cursor:'pointer'});
+        c.setAttribute('fill','#0e0e10');
+        var raw=s.vals[i], idx=(raw/s.vals[0]*100).toFixed(1);
+        c.addEventListener('mouseenter',function(e){
+          c.setAttribute('r',6.5);
+          showTip('<div class="t-t">'+s.label+' · '+GENS[i]+'</div>実測 <b>'+raw.toLocaleString()+'</b><br>指数 '+idx+'（基準100）<br><span style="color:'+C.muted+'">'+s.note+'</span>',e);
+        });
+        c.addEventListener('mousemove',function(e){showTip(tip.innerHTML,e);});
+        c.addEventListener('mouseleave',function(){c.setAttribute('r',4.5);hideTip();});
+        svg.appendChild(c);
+      });
+    });
+
+    // axis titles
+    var yt=svgEl('text',{x:14,y:mT+ph/2,fill:C.muted,'font-size':10,'font-family':'sans-serif',transform:'rotate(-90 14 '+(mT+ph/2)+')','text-anchor':'middle'});
+    yt.textContent = mode==='index'?'成長指数（IFC2x3 = 100）':'実測値';
+    svg.appendChild(yt);
+  }
+
+  /* 凡例 */
+  var legend=document.getElementById('art-legend');
+  SERIES.forEach(function(s){
+    var el=document.createElement('div'); el.className='art-lg'; el.dataset.k=s.key;
+    el.innerHTML='<span class="sw'+(s.dash?' dash':'')+'" style="background:'+(s.dash?'transparent':s.color)+(s.dash?';border-top-color:'+s.color:'')+'"></span>'+s.label;
+    el.addEventListener('click',function(){
+      hidden[s.key]=!hidden[s.key];
+      el.classList.toggle('dim',hidden[s.key]);
+      drawLines();
+    });
+    legend.appendChild(el);
+  });
+
+  document.getElementById('art-mode').addEventListener('click',function(e){
+    if(e.target.tagName!=='BUTTON')return;
+    mode=e.target.dataset.mode;
+    [].forEach.call(this.children,function(b){b.classList.toggle('on',b.dataset.mode===mode);});
+    drawLines();
+  });
+  drawLines();
+
+  /* ===== 2. IfcRel* 二相運動 ===== */
+  (function(){
+    var s=document.getElementById('art-rel');
+    var W=720,H=300, mL=56,mR=40,mT=28,mB=48, pw=W-mL-mR, ph=H-mT-mB;
+    var vals=[51,48,51], yMin=44,yMax=53;
+    function xAt(i){return mL+pw*FRAC[i];}
+    function yAt(v){return mT+ph-(v-yMin)/(yMax-yMin)*ph;}
+    // grid
+    for(var t=44;t<=53;t++){
+      var y=yAt(t);
+      s.appendChild(svgEl('line',{x1:mL,y1:y,x2:mL+pw,y2:y,stroke:C.line,'stroke-width':t===48?1.4:1,'stroke-dasharray':t===48?'':'0'}));
+      if(t%2===0||t===51){var tx=svgEl('text',{x:mL-8,y:y+3.5,'text-anchor':'end',fill:C.muted,'font-size':10,'font-family':'monospace'});tx.textContent=t;s.appendChild(tx);}
+    }
+    GENS.forEach(function(g,i){
+      var x=xAt(i);
+      var t1=svgEl('text',{x:x,y:mT+ph+20,'text-anchor':'middle',fill:C.ink,'font-size':11,'font-family':'monospace'});t1.textContent=g;s.appendChild(t1);
+      var t2=svgEl('text',{x:x,y:mT+ph+34,'text-anchor':'middle',fill:C.muted,'font-size':9});t2.textContent=YEARS[i];s.appendChild(t2);
+    });
+    // 仮想単純肥大線（51→合流点まで直線的上昇の想定：51→52.5→54 破線）
+    var ghost=[51,52.5,54];
+    var dg='';ghost.forEach(function(v,i){dg+=(i?'L':'M')+xAt(i)+' '+yAt(Math.min(v,53))+' ';});
+    s.appendChild(svgEl('path',{d:dg,fill:'none',stroke:C.residue,'stroke-width':1.4,'stroke-dasharray':'4 4',opacity:.7}));
+    var gl=svgEl('text',{x:xAt(2)-4,y:yAt(53)-6,'text-anchor':'end',fill:C.residue,'font-size':9,'font-family':'sans-serif'});gl.textContent='仮定：単調増加なら（例示）';s.appendChild(gl);
+    // 実測 area under emphasising the valley
+    var dl='';vals.forEach(function(v,i){dl+=(i?'L':'M')+xAt(i)+' '+yAt(v)+' ';});
+    var path=svgEl('path',{d:dl,fill:'none',stroke:C.shu,'stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'});
+    s.appendChild(path);
+    if(path.getTotalLength){var L=path.getTotalLength();path.setAttribute('stroke-dasharray',L);path.setAttribute('stroke-dashoffset',L);path.style.transition='stroke-dashoffset 1.1s ease';requestAnimationFrame(function(){path.setAttribute('stroke-dashoffset',0);});}
+    // valley marker
+    var deltas=['','−3','+3'];
+    vals.forEach(function(v,i){
+      var cx=xAt(i),cy=yAt(v);
+      var c=svgEl('circle',{cx:cx,cy:cy,r:5,fill:'#0e0e10',stroke:C.shu,'stroke-width':2.4,cursor:'pointer'});
+      s.appendChild(c);
+      var lbl=svgEl('text',{x:cx,y:cy-12,'text-anchor':'middle',fill:i===1?C.shu:C.boku,'font-size':13,'font-family':'monospace','font-weight':'bold'});lbl.textContent=v;s.appendChild(lbl);
+      if(deltas[i]){var dl2=svgEl('text',{x:cx+ (i===1?0:0),y:cy+ (i===1?26:-26),'text-anchor':'middle',fill:i===1?C.shu:C.ai,'font-size':10,'font-family':'monospace'});dl2.textContent='Δ'+deltas[i];s.appendChild(dl2);}
+      c.addEventListener('mouseenter',function(e){c.setAttribute('r',7);showTip('<div class="t-t">IfcRel* · '+GENS[i]+'</div>関係実体 <b>'+v+'</b>'+(i===1?'<br><span style="color:'+C.shu+'">谷：統合・淘汰</span>':i===2?'<br><span style="color:'+C.ai+'">復帰：インフラ用に新設</span>':''),e);});
+      c.addEventListener('mousemove',function(e){showTip(tip.innerHTML,e);});
+      c.addEventListener('mouseleave',function(){c.setAttribute('r',5);hideTip();});
+    });
+    // annotation bracket at valley
+    var vx=xAt(1),vy=yAt(48);
+    s.appendChild(svgEl('text',{x:vx,y:mT+8,'text-anchor':'middle',fill:C.muted,'font-size':10,'font-family':'sans-serif'}))
+      .textContent='';
+  })();
+
+  /* ===== 3. Proxy 再配分 ===== */
+  (function(){
+    var s=document.getElementById('art-proxy');
+    var W=720,H=300, mL=56,mR=120,mT=26,mB=48, pw=W-mL-mR, ph=H-mT-mB;
+    var data={
+      be:  {label:'BuildingElement（命名済）',color:C.shu, vals:[6,6,4]},
+      bi:  {label:'BuiltElement（新設）',   color:C.ai,  vals:[0,0,2]},
+      px:  {label:'Proxy（その他箱・残余）', color:C.residue, vals:[3,3,2], dash:true}
+    };
+    var yMax=7;
+    function xAt(i){return mL+pw*FRAC[i];}
+    function yAt(v){return mT+ph-v/yMax*ph;}
+    for(var t=0;t<=7;t++){var y=yAt(t);s.appendChild(svgEl('line',{x1:mL,y1:y,x2:mL+pw,y2:y,stroke:C.line,'stroke-width':1}));if(t%1===0){var tx=svgEl('text',{x:mL-8,y:y+3.5,'text-anchor':'end',fill:C.muted,'font-size':10,'font-family':'monospace'});tx.textContent=t;s.appendChild(tx);}}
+    GENS.forEach(function(g,i){var x=xAt(i);var t1=svgEl('text',{x:x,y:mT+ph+20,'text-anchor':'middle',fill:C.ink,'font-size':11,'font-family':'monospace'});t1.textContent=g;s.appendChild(t1);var t2=svgEl('text',{x:x,y:mT+ph+34,'text-anchor':'middle',fill:C.muted,'font-size':9});t2.textContent=YEARS[i];s.appendChild(t2);});
+    Object.keys(data).forEach(function(k){
+      var d=data[k], dl='';
+      d.vals.forEach(function(v,i){dl+=(i?'L':'M')+xAt(i)+' '+yAt(v)+' ';});
+      var p=svgEl('path',{d:dl,fill:'none',stroke:d.color,'stroke-width':2.4,'stroke-linejoin':'round','stroke-linecap':'round'});
+      if(d.dash)p.setAttribute('stroke-dasharray','5 5');
+      s.appendChild(p);
+      var lx=xAt(2)+8, ly=yAt(d.vals[2]);
+      var el=svgEl('text',{x:lx,y:ly+3.5,fill:d.color,'font-size':10,'font-family':'sans-serif'});
+      el.textContent=d.label.split('（')[0]; s.appendChild(el);
+      var el2=svgEl('text',{x:lx,y:ly+15,fill:C.muted,'font-size':8.5,'font-family':'sans-serif'});
+      el2.textContent='（'+d.label.split('（')[1]; s.appendChild(el2);
+      d.vals.forEach(function(v,i){
+        var cx=xAt(i),cy=yAt(v);
+        var c=svgEl('circle',{cx:cx,cy:cy,r:4.5,fill:'#0e0e10',stroke:d.color,'stroke-width':2.2,cursor:'pointer'});s.appendChild(c);
+        c.addEventListener('mouseenter',function(e){c.setAttribute('r',6.5);showTip('<div class="t-t">'+d.label+' · '+GENS[i]+'</div>実測 <b>'+v+'</b>',e);});
+        c.addEventListener('mousemove',function(e){showTip(tip.innerHTML,e);});
+        c.addEventListener('mouseleave',function(){c.setAttribute('r',4.5);hideTip();});
+      });
+    });
+    // 移動を示す矢印: IFC4.3で proxy↓ と bi↑
+    var ax=xAt(2);
+    var arr=svgEl('path',{d:'M '+(ax-2)+' '+yAt(2.4)+' Q '+(ax-14)+' '+yAt(3)+' '+(ax-2)+' '+yAt(3.6),fill:'none',stroke:C.residue,'stroke-width':1.2,'stroke-dasharray':'2 2'});
+    s.appendChild(arr);
+    var at=svgEl('text',{x:ax-18,y:yAt(3)+3,'text-anchor':'end',fill:C.muted,'font-size':8.5,'font-family':'sans-serif'});at.textContent='残余の移動';s.appendChild(at);
+  })();
+
+})();
+</script>
+
+</body>
+</html>

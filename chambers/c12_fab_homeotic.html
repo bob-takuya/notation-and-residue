@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ホメオティック変異とfolding — 木がグラフへ折り畳まれる</title>
+
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;background:var(--bg);color:var(--ink);}
+body{font-family:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;}
+#art-app{position:fixed;inset:0;}
+#art-cv{display:block;position:absolute;inset:0;cursor:crosshair;}
+
+/* 深度インジケータ */
+#art-depth{position:absolute;top:10px;left:12px;z-index:6;display:flex;gap:6px;align-items:center;
+  font:10px/1 "SFMono-Regular",Menlo,monospace;color:var(--muted);letter-spacing:.06em;}
+#art-depth .art-d{width:15px;height:15px;display:flex;align-items:center;justify-content:center;
+  border:1px solid #2a2926;border-radius:3px;color:var(--residue);}
+#art-depth .art-d.on{color:var(--bg);background:var(--shu);border-color:var(--shu);font-weight:700;}
+#art-depth .art-lbl{margin-right:2px;color:var(--residue);}
+
+/* 浮上リンク */
+#art-up{position:absolute;top:9px;right:12px;z-index:6;color:var(--muted);text-decoration:none;
+  font:11px/1 sans-serif;border:1px solid #2a2926;border-radius:4px;padding:5px 8px;
+  background:rgba(14,14,16,.6);backdrop-filter:blur(3px);letter-spacing:.05em;}
+#art-up:hover{color:var(--ink);border-color:var(--residue);}
+
+/* タイトル */
+#art-head{position:absolute;top:34px;left:12px;z-index:5;max-width:min(56vw,520px);pointer-events:none;}
+#art-head h1{margin:0;font-size:clamp(17px,2.6vw,25px);font-weight:600;letter-spacing:.02em;}
+#art-head .art-sub{margin-top:3px;font-size:11.5px;color:var(--muted);
+  font-family:"SFMono-Regular",Menlo,monospace;letter-spacing:.02em;}
+
+/* 操作パネル */
+#art-panel{position:absolute;left:12px;bottom:12px;z-index:5;width:min(300px,calc(100vw - 24px));
+  background:rgba(17,17,19,.9);border:1px solid #26241f;border-radius:9px;padding:11px 13px;
+  backdrop-filter:blur(5px);font-size:12px;}
+#art-panel .art-row{display:flex;align-items:center;gap:8px;margin:7px 0;}
+#art-panel .art-mu{font-family:"SFMono-Regular",Menlo,monospace;font-size:11px;color:var(--muted);
+  display:flex;justify-content:space-between;align-items:baseline;}
+#art-panel .art-mu b{color:var(--shu);font-size:14px;letter-spacing:.03em;}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;border-radius:3px;
+  background:linear-gradient(90deg,var(--ai),var(--shu));outline:none;margin:3px 0;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+  background:var(--ink);border:2px solid var(--bg);cursor:pointer;box-shadow:0 0 0 1px var(--residue);}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--ink);
+  border:2px solid var(--bg);cursor:pointer;}
+.art-btn{flex:1;padding:6px 4px;background:#1b1a17;border:1px solid #2f2c26;border-radius:6px;
+  color:var(--ink);cursor:pointer;font:11.5px/1 sans-serif;letter-spacing:.02em;transition:.15s;}
+.art-btn:hover{background:#25231e;border-color:var(--residue);}
+.art-btn.on{background:var(--shu);border-color:var(--shu);color:#160b08;}
+.art-btn.dl{color:var(--ai);border-color:#28313d;}
+.art-btn.dl:hover{background:#141b24;}
+.art-hint{font-size:10.5px;color:var(--residue);line-height:1.5;margin-top:6px;
+  font-family:"SFMono-Regular",Menlo,monospace;}
+
+/* 凡例 */
+#art-legend{position:absolute;right:12px;bottom:12px;z-index:5;width:186px;
+  background:rgba(17,17,19,.86);border:1px solid #26241f;border-radius:9px;padding:10px 12px;
+  backdrop-filter:blur(5px);font-size:11px;line-height:1.5;}
+#art-legend .art-lh{font-size:9.5px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;
+  font-family:sans-serif;margin:0 0 5px;}
+#art-legend .art-lg{display:flex;align-items:center;gap:7px;padding:1.5px 0;color:var(--boku);}
+#art-legend .art-sw{width:13px;height:13px;border-radius:50%;flex:0 0 auto;}
+#art-legend .art-swl{width:16px;height:0;border-top:2.5px dashed var(--residue);flex:0 0 auto;}
+#art-legend .art-swp{width:16px;height:5px;border-radius:3px;flex:0 0 auto;
+  background:linear-gradient(90deg,var(--ai),var(--shu));}
+
+/* 自己批判 */
+#art-crit{position:absolute;top:34px;right:12px;z-index:5;max-width:min(38vw,340px);
+  font-size:11px;line-height:1.6;color:var(--muted);text-align:right;pointer-events:none;
+  border-right:2px solid var(--residue);padding-right:9px;}
+#art-crit b{color:var(--residue);font-family:sans-serif;font-size:9.5px;letter-spacing:.1em;
+  display:block;margin-bottom:2px;}
+
+/* tooltip */
+#art-tip{position:absolute;z-index:8;pointer-events:none;display:none;
+  background:rgba(20,19,17,.96);border:1px solid #35322b;border-radius:6px;padding:7px 9px;
+  font-size:11px;line-height:1.5;max-width:210px;color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.5);}
+#art-tip .art-tt{font-weight:600;font-size:12.5px;}
+#art-tip .art-tc{font-family:"SFMono-Regular",Menlo,monospace;font-size:10px;color:var(--muted);margin-top:3px;}
+#art-tip .art-tm{color:var(--shu);margin-top:4px;font-size:10.5px;}
+
+@media(max-width:640px){
+  #art-crit{display:none;}
+  #art-head{max-width:calc(100vw - 24px);}
+  #art-legend{display:none;}
+}
+</style>
+
+<div id="art-app">
+  <canvas id="art-cv"></canvas>
+
+  <div id="art-depth">
+    <span class="art-lbl">深度</span>
+    <span class="art-d">0</span><span class="art-d">1</span><span class="art-d">2</span>
+    <span class="art-d">3</span><span class="art-d on">4</span>
+  </div>
+  <a id="art-up" href="../index.html">▲ 浮上</a>
+
+  <div id="art-head">
+    <h1>ホメオティック変異と folding</h1>
+    <div class="art-sub">連続相同の付属肢場（藍）／ 部材分類（朱）を緩く重ねる — 同型ではなく類比</div>
+  </div>
+
+  <div id="art-crit">
+    <b>比喩の自己批判</b>
+    ショウジョウバエのHox変異は付属肢の<em>連続相同</em>という発生の事実（触角と脚は相同で、選択遺伝子の発現域がずれると一方が他方として発生する）。だがHox特有の前後軸コリニアリティ＝共線クラスタは部材分類に対応物を持たない。さらに生物では「コード vs 位置」が分離できるのに、部材では位置(鉛直/水平)＝型そのもので上書きイベントが存在しない。ゆえにこの重なりは<em>同型ではなく緩い類比</em>にすぎない。
+  </div>
+
+  <div id="art-panel">
+    <div class="art-mu"><span>変異度 μ（位置依存性の強度）</span><b id="art-muv">0.00</b></div>
+    <input type="range" id="art-slider" min="0" max="1000" value="0">
+    <div class="art-row">
+      <button class="art-btn" id="art-play">▶ 変異を進行</button>
+      <button class="art-btn" id="art-reset">初期化</button>
+    </div>
+    <div class="art-row">
+      <button class="art-btn dl" id="art-dljson">折り畳みグラフ .json</button>
+      <button class="art-btn dl" id="art-dlsvg">節点座標 .svg</button>
+    </div>
+    <div class="art-hint">μ=0：2本の整然とした木。μを上げると藍側で触角が連続<br>相同の脚として発生（実在の変異）、朱側で壁→天井という<br>概念的仮説（証拠なし）が重なり、木が<em>グラフ</em>へ折り畳ま<br>れる。彩色帯＝視覚的連想であって型の同一視ではない。</div>
+  </div>
+
+  <div id="art-legend">
+    <div class="art-lh">系譜・型</div>
+    <div class="art-lg"><span class="art-sw" style="background:var(--ai)"></span>藍：付属肢の場（連続相同）</div>
+    <div class="art-lg"><span class="art-sw" style="background:var(--shu)"></span>朱：部材分類（位置＝型）</div>
+    <div class="art-lg"><span class="art-swl"></span>実在の相同 ／ ? 概念的仮説</div>
+    <div class="art-lg"><span class="art-swp"></span>視覚的連想（同一視ではない）</div>
+    <div class="art-lg" style="color:var(--residue);font-size:10px">跨系譜の帯＝力学的同型でなく緩い類比</div>
+  </div>
+
+  <div id="art-tip"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const cv=document.getElementById("art-cv"), ctx=cv.getContext("2d");
+let W=0,H=0,DPR=1;
+
+/* ---------- 配色 ---------- */
+const COL={bg:"#0e0e10",ink:"#ece7db",muted:"#8b857a",ai:"#6f9fd8",shu:"#d95a3c",
+  boku:"#cfc8b8",residue:"#6b6660"};
+function hexRGB(h){h=h.replace("#","");return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+const RGB={ai:hexRGB(COL.ai),shu:hexRGB(COL.shu),boku:hexRGB(COL.boku),residue:hexRGB(COL.residue)};
+function mix(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}
+function rgba(c,al){return "rgba("+(c[0]|0)+","+(c[1]|0)+","+(c[2]|0)+","+al+")";}
+function smooth(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
+
+/* ---------- ノード定義（2本の整然としたツリー） ---------- */
+// lin: 系譜, seg: 元の体節/分類軸ラベル
+// 藍=連続相同の付属肢場（前後軸の共線クラスタ）／ 朱=部材分類（位置＝型）
+const NODES=[
+  // 部材分類（朱）  左側
+  {id:"b0",lab:"部材",lin:"shu",dep:0},
+  {id:"b1",lab:"鉛直材",lin:"shu",dep:1,par:"b0",seg:"vertical"},
+  {id:"b2",lab:"水平材",lin:"shu",dep:1,par:"b0",seg:"horizontal"},
+  {id:"b3",lab:"耐力壁",lin:"shu",dep:2,par:"b1",seg:"vertical"},
+  {id:"b4",lab:"帳壁",lin:"shu",dep:2,par:"b1",seg:"vertical"},
+  {id:"b5",lab:"柱",lin:"shu",dep:2,par:"b1",seg:"vertical"},
+  {id:"b6",lab:"天井",lin:"shu",dep:2,par:"b2",seg:"horizontal"},
+  {id:"b7",lab:"床",lin:"shu",dep:2,par:"b2",seg:"horizontal"},
+  {id:"b8",lab:"梁",lin:"shu",dep:2,par:"b2",seg:"horizontal"},
+  // 連続相同の付属肢場（藍）  右側 — 分岐は前後軸(anterior→posterior)の体節位置
+  {id:"a0",lab:"付属肢場",lin:"ai",dep:0},
+  {id:"a1",lab:"頭部節",lin:"ai",dep:1,par:"a0",seg:"anterior"},
+  {id:"a2",lab:"胸部節",lin:"ai",dep:1,par:"a0",seg:"posterior"},
+  {id:"a3",lab:"触角",lin:"ai",dep:2,par:"a1",seg:"anterior"},
+  {id:"a4",lab:"複眼",lin:"ai",dep:2,par:"a1",seg:"anterior"},
+  {id:"a5",lab:"脚",lin:"ai",dep:2,par:"a2",seg:"posterior"},
+  {id:"a6",lab:"翅",lin:"ai",dep:2,par:"a2",seg:"posterior"},
+];
+const byId={}; NODES.forEach(n=>byId[n.id]=n);
+
+// ホメオティック変異：連続相同の付属肢が相手の型として発生する（親の張り替えではない）
+// emp=実在・命名済みの変異（経験的事実） / conj=概念的仮説（経験的証拠なし）
+// alt=連続相同の相手（発生先）。thrはアニメーション上の便宜値
+const MUT={
+  // 実在：Antennapedia。触角(a3)がその連続相同である脚(a5)として発生
+  a3:{alt:"a5",thr:0.30,to:"脚(連続相同)",note:"Antennapedia：触角が連続相同の脚として発生",emp:true},
+  // 仮説：壁(b3)→天井(b6)。部材は位置＝型で本来この上書きは成立しない。裏づけなし
+  b3:{alt:"b6",thr:0.35,to:"天井型?",note:"壁→天井（概念的仮説・部材では位置＝型のため本来成立せず）",conj:true},
+};
+// 跨系譜エッジ＝2本の木を接続しグラフ化する。力学的同型ではなく緩い類比
+const CROSS=[
+  {s:"b5",t:"a5",thr:0.5}, // 柱 ~ 脚（直立支持の連想）
+];
+// 彩色帯＝視覚的連想（型の同一視ではない）。端点間を帯で描く
+// a3~a5 のみ連続相同という発生上の根拠を持ち、他は語呂/連想
+const PATHS=[
+  {s:"a3",t:"a5",thr:0.30}, // 触角 ~ 脚（連続相同・唯一の発生的根拠）
+  {s:"b3",t:"b6",thr:0.35}, // 壁 ~ 天井（概念的仮説）
+  {s:"b5",t:"a5",thr:0.5},  // 柱 ~ 脚（跨系譜・緩い類比）
+];
+
+/* ---------- ツリー・レイアウト（world座標） ---------- */
+const worldW=1000, worldH=560;
+function layout(){
+  const yByDep=[70,250,440];
+  function place(ids,x0,x1){
+    // 葉優先展開でx割当
+    const roots=ids.filter(id=>byId[id].dep===0);
+    let leafX=x0; const span=x1-x0;
+    const leaves=ids.filter(id=>byId[id].dep===2);
+    leaves.forEach((id,i)=>{byId[id].tx=x0+span*(i+0.5)/leaves.length;});
+    // 中間ノードは子の平均
+    [1,0].forEach(d=>{
+      ids.filter(id=>byId[id].dep===d).forEach(id=>{
+        const ch=ids.filter(c=>byId[c].par===id);
+        byId[id].tx = ch.length? ch.reduce((s,c)=>s+byId[c].tx,0)/ch.length : (x0+x1)/2;
+      });
+    });
+    ids.forEach(id=>{byId[id].ty=yByDep[byId[id].dep];});
+  }
+  place(NODES.filter(n=>n.lin==="shu").map(n=>n.id),40,455);
+  place(NODES.filter(n=>n.lin==="ai").map(n=>n.id),545,960);
+  NODES.forEach(n=>{n.x=n.tx;n.y=n.ty;n.vx=0;n.vy=0;
+    n.r = n.dep===0?15:n.dep===1?11:8.5;});
+}
+
+/* ---------- カメラ（自動フィット） ---------- */
+let cam={s:1,ox:0,oy:0,ts:1,tox:0,toy:0};
+function camTarget(){
+  let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+  NODES.forEach(n=>{minx=Math.min(minx,n.x);maxx=Math.max(maxx,n.x);
+    miny=Math.min(miny,n.y);maxy=Math.max(maxy,n.y);});
+  const padX=90,padY=110;
+  const bw=(maxx-minx)+padX*2, bh=(maxy-miny)+padY*2;
+  const s=Math.min(W/bw,H/bh);
+  cam.ts=s;
+  cam.tox=W/2 - ((minx+maxx)/2)*s;
+  cam.toy=H/2 - ((miny+maxy)/2)*s;
+}
+function w2s(x,y){return [x*cam.s+cam.ox, y*cam.s+cam.oy];}
+
+/* ---------- 物理：木を壊してグラフへ ---------- */
+let mu=0, muTarget=0, playing=false, playDir=1;
+function step(){
+  const me=smooth(mu);
+  const anchor=0.045*(1-me);
+  const cx=(40+960)/2, cy=280;
+  // reset forces
+  NODES.forEach(n=>{n.fx=0;n.fy=0;});
+  // tree anchor
+  NODES.forEach(n=>{n.fx+=(n.tx-n.x)*anchor; n.fy+=(n.ty-n.y)*anchor;});
+  // repulsion
+  for(let i=0;i<NODES.length;i++)for(let j=i+1;j<NODES.length;j++){
+    const a=NODES[i],b=NODES[j];
+    let dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy; if(d2<1)d2=1;
+    const d=Math.sqrt(d2); const f=me*3200/d2;
+    const ux=dx/d,uy=dy/d; a.fx+=ux*f;a.fy+=uy*f;b.fx-=ux*f;b.fy-=uy*f;
+  }
+  // edge springs (active)
+  activeEdges().forEach(e=>{
+    const a=byId[e.s],b=byId[e.t]; if(!a||!b)return;
+    let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
+    const L=e.L, k=0.05*me*e.w;
+    const f=(d-L)*k; const ux=dx/d,uy=dy/d;
+    a.fx+=ux*f;a.fy+=uy*f; b.fx-=ux*f;b.fy-=uy*f;
+  });
+  // center gravity + integrate
+  NODES.forEach(n=>{
+    n.fx+=(cx-n.x)*0.006*me; n.fy+=(cy-n.y)*0.006*me;
+    n.vx=(n.vx+n.fx)*0.82; n.vy=(n.vy+n.fy)*0.82;
+    n.x+=n.vx; n.y+=n.vy;
+  });
+}
+function edgeWeight(n){ // 変異節点の元エッジは薄れる
+  const m=MUT[n.id]; if(!m)return 1;
+  return 1-smooth((mu-m.thr)/0.22);
+}
+function rewireWeight(n){
+  const m=MUT[n.id]; if(!m)return 0;
+  return smooth((mu-m.thr)/0.22);
+}
+function crossWeight(c){return smooth((mu-c.thr)/0.25);}
+function activeEdges(){
+  const es=[];
+  NODES.forEach(n=>{ if(!n.par)return;
+    const w=edgeWeight(n); if(w>0.02) es.push({s:n.par,t:n.id,w,L:118,kind:"tree"});
+    const m=MUT[n.id]; if(m){const rw=rewireWeight(n); if(rw>0.02)
+      es.push({s:m.alt,t:n.id,w:rw,L:118,kind:"rewire"});}
+  });
+  CROSS.forEach(c=>{const w=crossWeight(c); if(w>0.02)
+    es.push({s:c.s,t:c.t,w,L:230,kind:"cross"});});
+  return es;
+}
+
+/* ---------- 描画 ---------- */
+function nodeColor(n){
+  const base=n.lin==="ai"?RGB.ai:RGB.shu;
+  const m=MUT[n.id];
+  if(m){ // 変異：相手系の型色へ寄る
+    const tgtNode=byId[m.alt];
+    const tgt=tgtNode.lin==="ai"?RGB.ai:RGB.shu;
+    // 同系譜の変異は色差が小さいので、識別のため墨側へも寄せる
+    const t=smooth((mu-m.thr)/0.25);
+    return mix(base, mix(tgt,RGB.boku,0.35), t*0.7);
+  }
+  return base;
+}
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+  // 紙のヴィネット
+  const g=ctx.createRadialGradient(W/2,H*0.42,60,W/2,H*0.5,Math.max(W,H)*0.72);
+  g.addColorStop(0,"#141315"); g.addColorStop(1,COL.bg);
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  const me=smooth(mu);
+
+  // 視覚的連想の帯（背面・彩色帯）＝型の同一視ではない
+  PATHS.forEach(p=>{
+    const a=byId[p.s],b=byId[p.t]; const op=smooth((mu-p.thr)/0.25);
+    if(op<0.02)return;
+    const [ax,ay]=w2s(a.x,a.y),[bx,by]=w2s(b.x,b.y);
+    const ca=a.lin==="ai"?RGB.ai:RGB.shu, cb=b.lin==="ai"?RGB.ai:RGB.shu;
+    const grad=ctx.createLinearGradient(ax,ay,bx,by);
+    grad.addColorStop(0,rgba(ca,0.55*op)); grad.addColorStop(1,rgba(cb,0.55*op));
+    const mx=(ax+bx)/2, my=(ay+by)/2 - 40*cam.s - 18;
+    ctx.save();
+    ctx.lineCap="round";
+    // 太いにじむ帯
+    ctx.strokeStyle=grad; ctx.lineWidth=(7+3*Math.sin(now*0.003))*cam.s+2;
+    ctx.globalAlpha=0.5;
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(mx,my,bx,by);ctx.stroke();
+    // 芯線
+    ctx.globalAlpha=1; ctx.lineWidth=Math.max(1.4,2.2*cam.s);
+    ctx.setLineDash([1,7]); ctx.lineDashOffset=-now*0.02;
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(mx,my,bx,by);ctx.stroke();
+    ctx.restore();
+  });
+
+  // エッジ
+  activeEdges().forEach(e=>{
+    const a=byId[e.s],b=byId[e.t];
+    const [ax,ay]=w2s(a.x,a.y),[bx,by]=w2s(b.x,b.y);
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);
+    if(e.kind==="tree"){
+      ctx.strokeStyle=rgba(RGB.boku,0.32*e.w); ctx.lineWidth=Math.max(.8,1.3*cam.s);
+      ctx.setLineDash([]);
+    }else if(e.kind==="rewire"){
+      const c=b.lin==="ai"?RGB.ai:RGB.shu;
+      ctx.strokeStyle=rgba(c,0.85*e.w); ctx.lineWidth=Math.max(1,1.8*cam.s);
+      ctx.setLineDash([5,4]); ctx.lineDashOffset=-now*0.03;
+    }else{ // cross
+      ctx.strokeStyle=rgba(hexRGB(COL.boku),0.5*e.w);
+      const grad=ctx.createLinearGradient(ax,ay,bx,by);
+      grad.addColorStop(0,rgba(a.lin==="ai"?RGB.ai:RGB.shu,0.7*e.w));
+      grad.addColorStop(1,rgba(b.lin==="ai"?RGB.ai:RGB.shu,0.7*e.w));
+      ctx.strokeStyle=grad; ctx.lineWidth=Math.max(1,1.6*cam.s);
+      ctx.setLineDash([2,5]); ctx.lineDashOffset=-now*0.04;
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  });
+
+  // ノード
+  NODES.forEach(n=>{
+    const [sx,sy]=w2s(n.x,n.y); const r=n.r*cam.s;
+    const c=nodeColor(n);
+    const mut=MUT[n.id]&&rewireWeight(n)>0.15;
+    // グロー
+    ctx.beginPath();ctx.arc(sx,sy,r*2.2,0,7);
+    ctx.fillStyle=rgba(c,mut?0.16+0.1*Math.sin(now*0.005):0.09); ctx.fill();
+    const conj=mut&&MUT[n.id].conj;
+    // 本体（概念的仮説の変異は半透明＝暫定的に見せる）
+    ctx.beginPath();ctx.arc(sx,sy,r,0,7);
+    ctx.fillStyle=rgba(c,conj?0.5:0.92); ctx.fill();
+    ctx.lineWidth=mut?2:1;
+    ctx.strokeStyle=conj?rgba(RGB.residue,0.85):mut?rgba(RGB.boku,0.9):rgba(hexRGB(COL.bg),0.8);
+    if(conj)ctx.setLineDash([2,3]); ctx.stroke(); ctx.setLineDash([]);
+    if(mut){ // 変異リング：実在=実線寄り／仮説=点線・墨色＋?マーク
+      ctx.beginPath();ctx.arc(sx,sy,r+4+2*Math.sin(now*0.006),0,7);
+      ctx.strokeStyle=conj?rgba(RGB.residue,0.6):rgba(c,0.5); ctx.lineWidth=1;
+      ctx.setLineDash(conj?[1,4]:[2,3]); ctx.stroke(); ctx.setLineDash([]);
+      if(conj){
+        ctx.fillStyle=rgba(RGB.residue,0.95);
+        ctx.font='bold '+(r*1.15).toFixed(1)+'px sans-serif';
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.fillText("?", sx+r+3, sy-r-2);
+      }
+    }
+    // ラベル
+    const fs=Math.max(9,(n.dep===0?14:11.5)*Math.min(1.15,cam.s));
+    ctx.font=fs+'px "Hiragino Mincho ProN","Yu Mincho",serif';
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillStyle=rgba(RGB.boku,0.96);
+    ctx.fillText(n.lab, sx, sy - r - fs*0.62);
+  });
+
+  // 状態ラベル
+  ctx.textAlign="left"; ctx.textBaseline="alphabetic";
+  ctx.font='11px "SFMono-Regular",Menlo,monospace';
+  const state = mu<0.02?"2本の木（付属肢の場／部材分類）":
+    mu>0.85?"グラフへ折り畳み（緩い類比の重ね合わせ・同型ではない）":"折り畳み中 / folding…";
+  ctx.fillStyle=rgba(mix(RGB.shu,RGB.ai,0.4),0.55);
+  ctx.fillText(state, 14, H-96);
+}
+
+/* ---------- ループ ---------- */
+let now=0;
+function frame(t){
+  now=t||0;
+  if(playing){
+    muTarget+=playDir*0.006;
+    if(muTarget>=1){muTarget=1;playDir=-1;}
+    if(muTarget<=0){muTarget=0;playDir=1;}
+    setSlider(muTarget);
+  }
+  mu+=(muTarget-mu)*0.09;
+  document.getElementById("art-muv").textContent=mu.toFixed(2);
+  for(let i=0;i<2;i++) step();
+  camTarget();
+  cam.s+=(cam.ts-cam.s)*0.08; cam.ox+=(cam.tox-cam.ox)*0.08; cam.oy+=(cam.toy-cam.oy)*0.08;
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 入力 ---------- */
+const slider=document.getElementById("art-slider");
+function setSlider(v){slider.value=Math.round(v*1000);}
+slider.addEventListener("input",()=>{muTarget=slider.value/1000; playing=false; setPlayBtn();});
+const playBtn=document.getElementById("art-play");
+function setPlayBtn(){playBtn.textContent=playing?"❙❙ 停止":"▶ 変異を進行"; playBtn.classList.toggle("on",playing);}
+playBtn.addEventListener("click",()=>{playing=!playing; if(playing&&muTarget>=1)playDir=-1; setPlayBtn();});
+document.getElementById("art-reset").addEventListener("click",()=>{
+  playing=false;setPlayBtn();muTarget=0;setSlider(0);
+  NODES.forEach(n=>{n.x=n.tx;n.y=n.ty;n.vx=0;n.vy=0;});
+});
+
+// ホバー
+const tip=document.getElementById("art-tip");
+cv.addEventListener("mousemove",e=>{
+  const r=cv.getBoundingClientRect(); const mx=e.clientX-r.left,my=e.clientY-r.top;
+  let hit=null;
+  NODES.forEach(n=>{const[sx,sy]=w2s(n.x,n.y); if(Math.hypot(mx-sx,my-sy)<n.r*cam.s+6)hit=n;});
+  if(hit){
+    const m=MUT[hit.id];
+    const curType = m&&rewireWeight(hit)>0.5? m.to : (hit.seg||"root");
+    let html='<div class="art-tt">'+hit.lab+'</div>';
+    html+='<div class="art-tc">系譜: '+(hit.lin==="ai"?"藍 付属肢の場（連続相同）":"朱 部材分類（位置＝型）")+' / 現在型: '+curType+'</div>';
+    if(hit.lin==="ai"){
+      // 生物側のみ：前後軸の共線クラスタ（Hox本来の性質）
+      html+='<div class="art-tc">Hox 前後軸 ⟨anterior…posterior⟩：順序付き共線クラスタ</div>';
+    }else{
+      // 部材側：位置＝型。外部コードによる上書きの対象ではない（Hox番地を与えない）
+      html+='<div class="art-tc">位置＝型：向き(鉛直/水平)は型の構成要件。外部コードの上書き対象ではない</div>';
+    }
+    if(m){
+      if(m.emp) html+='<div class="art-tm">◇ 実在の変異: '+m.note+' (μ≥'+m.thr+')</div>';
+      else html+='<div class="art-tm" style="color:var(--muted)">? 概念的仮説（経験的証拠なし）: '+m.note+'</div>';
+    }
+    tip.innerHTML=html; tip.style.display="block";
+    let tx=e.clientX+14, ty=e.clientY+14;
+    if(tx+220>window.innerWidth)tx=e.clientX-224;
+    tip.style.left=tx+"px"; tip.style.top=ty+"px";
+    cv.style.cursor="pointer";
+  }else{tip.style.display="none";cv.style.cursor="crosshair";}
+});
+cv.addEventListener("mouseleave",()=>{tip.style.display="none";});
+
+/* ---------- ダウンロード：壊れた分類 ---------- */
+function dl(name,type,data){
+  const blob=new Blob([data],{type}); const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+document.getElementById("art-dljson").addEventListener("click",()=>{
+  const out={
+    schema:"folded_graph / loose_analogy",
+    mu:+mu.toFixed(3),
+    generated:new Date().toISOString(),
+    note:"連続相同の付属肢場（藍・実在）と部材分類（朱・概念的仮説）を緩く重ねた折り畳み状態。同型ではない。",
+    disanalogy:[
+      "Hoxの前後軸コリニアリティ（順序付き共線クラスタ）は部材分類に対応物を持たない。",
+      "生物では『遺伝子コード vs 位置』が分離できるが、部材では位置(鉛直/水平)＝型で外部コードによる上書きイベントは存在しない。",
+      "跨系譜の重なりは力学的同型ではなく緩い類比／連想である。"
+    ],
+    nodes:NODES.map(n=>{const m=MUT[n.id]; const on=m&&rewireWeight(n)>0.5;
+      return {id:n.id,label:n.lab,lineage:n.lin,depth:n.dep,
+        x:+n.x.toFixed(2),y:+n.y.toFixed(2),
+        original_parent:n.par||null,
+        // 生物側のみHox軸情報。部材側は位置＝型
+        hox_axis:n.lin==="ai"?"anterior→posterior (colinear cluster)":"position=type (no external overwrite)",
+        status:m?(m.emp?"empirical_mutation":"conjectural_hypothesis"):"stable",
+        mutated:!!on,
+        current_type:on?m.to:(n.seg||"root"),
+        // 親の張り替えではなく連続相同の発生先（実在）/ 仮説上の連想
+        develops_as:on?m.alt:null};}),
+    edges:activeEdges().filter(e=>e.w>0.3).map(e=>({source:e.s,target:e.t,kind:e.kind,weight:+e.w.toFixed(2)})),
+    visual_associations:PATHS.filter(p=>smooth((mu-p.thr)/0.25)>0.3)
+      .map(p=>({from:p.s,to:p.t,grounding:(p.s==="a3"&&p.t==="a5")?"serial_homology":"visual_association_only",
+        meaning:"視覚的連想（型の同一視ではない）"}))
+  };
+  dl("folded_graph_mu"+Math.round(mu*100)+".json","application/json",JSON.stringify(out,null,2));
+});
+document.getElementById("art-dlsvg").addEventListener("click",()=>{
+  let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+  NODES.forEach(n=>{minx=Math.min(minx,n.x);maxx=Math.max(maxx,n.x);miny=Math.min(miny,n.y);maxy=Math.max(maxy,n.y);});
+  const pad=60; const w=(maxx-minx)+pad*2, h=(maxy-miny)+pad*2;
+  const X=x=>(x-minx+pad).toFixed(1), Y=y=>(y-miny+pad).toFixed(1);
+  let s='<?xml version="1.0" encoding="UTF-8"?>\n';
+  s+='<svg xmlns="http://www.w3.org/2000/svg" width="'+w.toFixed(0)+'" height="'+h.toFixed(0)+'" viewBox="0 0 '+w.toFixed(0)+' '+h.toFixed(0)+'">\n';
+  s+='<rect width="100%" height="100%" fill="#0e0e10"/>\n';
+  s+='<!-- folded_graph / loose_analogy (not isomorphism)  mu='+mu.toFixed(2)+' -->\n';
+  activeEdges().filter(e=>e.w>0.3).forEach(e=>{
+    const a=byId[e.s],b=byId[e.t];
+    const col=e.kind==="tree"?"#cfc8b8":e.kind==="rewire"?(b.lin==="ai"?"#6f9fd8":"#d95a3c"):"#8b857a";
+    const dash=e.kind==="tree"?"":' stroke-dasharray="5 4"';
+    s+='<line x1="'+X(a.x)+'" y1="'+Y(a.y)+'" x2="'+X(b.x)+'" y2="'+Y(b.y)+'" stroke="'+col+'" stroke-width="'+(e.kind==="tree"?1.2:1.8)+'" stroke-opacity="'+(0.35+0.4*e.w).toFixed(2)+'"'+dash+'/>\n';
+  });
+  NODES.forEach(n=>{
+    const c=n.lin==="ai"?"#6f9fd8":"#d95a3c";
+    s+='<circle cx="'+X(n.x)+'" cy="'+Y(n.y)+'" r="'+(n.r).toFixed(1)+'" fill="'+c+'"/>\n';
+    s+='<text x="'+X(n.x)+'" y="'+(Y(n.y)-n.r-6)+'" fill="#cfc8b8" font-size="12" font-family="serif" text-anchor="middle">'+n.lab+'</text>\n';
+  });
+  s+='</svg>\n';
+  dl("folded_graph_coords_mu"+Math.round(mu*100)+".svg","image/svg+xml",s);
+});
+
+/* ---------- resize ---------- */
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=window.innerWidth; H=window.innerHeight;
+  cv.width=W*DPR; cv.height=H*DPR; cv.style.width=W+"px"; cv.style.height=H+"px";
+}
+window.addEventListener("resize",resize);
+resize(); layout(); camTarget(); cam.s=cam.ts;cam.ox=cam.tox;cam.oy=cam.toy;
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>

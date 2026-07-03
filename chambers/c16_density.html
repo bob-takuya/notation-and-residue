@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+  --line:#26252a;
+  --mono:"SFMono-Regular",Menlo,monospace;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  --sans:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+.art-root{
+  background:var(--bg); color:var(--ink);
+  font-family:var(--serif); line-height:1.85;
+  margin:0; padding:0 20px 96px;
+  -webkit-font-smoothing:antialiased;
+}
+.art-wrap{max-width:940px;margin:0 auto}
+
+/* ── 深度インジケータ / 浮上 ───────────────── */
+.art-top{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 0 8px;font-family:var(--sans);font-size:11px;
+  color:var(--muted);letter-spacing:.08em;
+}
+.art-depth{display:flex;gap:5px;align-items:center}
+.art-depth b{color:var(--ink);font-weight:600}
+.art-dots{display:flex;gap:4px;margin-left:6px}
+.art-dot{width:7px;height:7px;border-radius:50%;border:1px solid var(--residue)}
+.art-dot.on{background:var(--boku);border-color:var(--boku)}
+.art-up{color:var(--muted);text-decoration:none;border-bottom:1px dashed var(--residue);padding-bottom:1px}
+.art-up:hover{color:var(--ink)}
+
+/* ── 見出し ───────────────── */
+.art-head{margin:22px 0 4px}
+.art-kicker{font-family:var(--sans);font-size:11px;letter-spacing:.34em;color:var(--boku);text-transform:uppercase;margin-bottom:14px}
+.art-title{font-size:34px;line-height:1.25;margin:0 0 6px;font-weight:600;letter-spacing:.02em}
+.art-sub{color:var(--muted);font-size:14px;font-family:var(--sans);letter-spacing:.04em}
+.art-lede{font-size:15.5px;color:#cfc9bd;margin:26px 0 8px;max-width:66ch}
+.art-lede b{color:var(--ink);font-weight:600}
+.eq{font-family:var(--mono);font-size:13px;color:var(--boku);background:#161519;border:1px solid var(--line);border-radius:5px;padding:1px 7px;white-space:nowrap}
+
+/* ── セクション ───────────────── */
+.art-sec{margin-top:52px}
+.art-h{font-family:var(--sans);font-size:12px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:baseline}
+.art-h span{color:var(--residue);font-size:10.5px;letter-spacing:.05em}
+
+/* ── コントロール ───────────────── */
+.art-ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 6px;font-family:var(--sans)}
+.art-seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.art-seg button{
+  background:transparent;color:var(--muted);border:0;
+  padding:7px 14px;font-size:12px;font-family:var(--sans);cursor:pointer;
+  letter-spacing:.03em;transition:.18s;display:flex;align-items:center;gap:7px;
+}
+.art-seg button+button{border-left:1px solid var(--line)}
+.art-seg button.on{background:#1c1b20;color:var(--ink)}
+.art-seg button:hover{color:var(--ink)}
+.art-seg button .sqx{width:9px;height:9px;border-radius:2px;border:1px solid var(--residue);flex:none}
+.art-seg button.on .sqx{background:var(--shu);border-color:var(--shu)}
+.art-ctrl-note{font-size:11.5px;color:var(--residue);font-family:var(--sans)}
+
+/* ── 平面 ───────────────── */
+.art-chartbox{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,#121116,#0d0c10);padding:8px 6px 4px}
+.art-svg{width:100%;height:auto;display:block;font-family:var(--sans)}
+.art-svg text{fill:var(--muted)}
+.axttl{fill:var(--muted);font-size:11px;letter-spacing:.12em;font-family:var(--sans)}
+.axend{fill:var(--boku);font-size:11.5px;font-family:var(--sans);letter-spacing:.06em}
+.axsub{fill:var(--residue);font-size:9.5px;font-family:var(--mono);letter-spacing:.02em}
+.quad{fill:var(--residue);font-size:10px;font-family:var(--sans);letter-spacing:.03em}
+.quadb{fill:var(--muted);font-size:11px;font-family:var(--serif)}
+.pt{cursor:pointer}
+.pt .dot{transition:r .2s,stroke-width .2s}
+.pt .plabel{font-family:var(--serif);font-size:14px;fill:var(--ink);transition:fill .2s}
+.pt .psub{font-family:var(--sans);font-size:9.5px;fill:var(--muted)}
+.pt.dim{opacity:.28;transition:opacity .2s}
+.pt.act .plabel{fill:#fff}
+.band{fill:var(--shu);opacity:.055;stroke:var(--shu);stroke-opacity:.4;stroke-width:1.2;stroke-dasharray:4 5;transition:opacity .3s}
+.bandlab{fill:var(--shu);font-size:11px;font-family:var(--sans);letter-spacing:.05em}
+.meas .md{fill:none;stroke:var(--shu);stroke-width:1.6}
+.meas .mlab{fill:var(--shu);font-family:var(--mono);font-size:10px}
+.meas .mtie{stroke:var(--shu);stroke-width:1;stroke-dasharray:2 3;opacity:.7}
+.brk .barrow{fill:none;stroke:var(--boku);stroke-width:1.7;stroke-dasharray:5 4}
+.brk .blab{fill:var(--boku);font-size:11px;font-family:var(--sans);letter-spacing:.04em}
+.brk .blab b{font-weight:600}
+.layer-off{display:none}
+
+/* ── 情報ストリップ ───────────────── */
+.art-info{margin-top:10px;min-height:66px;border:1px solid var(--line);border-left-width:3px;border-radius:8px;padding:11px 15px;background:#111014;transition:border-color .2s}
+.art-info .fi-t{font-size:14px;font-weight:600}
+.art-info .fi-t small{font-family:var(--mono);color:var(--muted);font-weight:400;margin-left:8px;font-size:11.5px}
+.art-info .fi-c{font-family:var(--mono);color:var(--boku);font-weight:400;margin-left:8px;font-size:11px}
+.art-info .fi-d{font-size:12.5px;color:var(--muted);font-family:var(--sans);margin-top:4px;line-height:1.7}
+
+/* ── 凡例 ───────────────── */
+.art-legend{display:flex;gap:20px;flex-wrap:wrap;margin-top:12px;font-family:var(--sans);font-size:11.5px;color:var(--muted);align-items:center}
+.art-legend .lg{display:flex;align-items:center;gap:8px}
+.art-legend .sw{width:12px;height:12px;border-radius:50%;flex:none}
+.art-legend .swd{width:14px;height:14px;flex:none;border:1.6px solid var(--shu);transform:rotate(45deg)}
+.art-legend .swb{width:22px;height:12px;border-radius:3px;border:1px dashed var(--shu);background:rgba(217,90,60,.09);flex:none}
+
+/* ── 破れ目パネル ───────────────── */
+.art-cons{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:18px 18px 12px;background:radial-gradient(120% 140% at 8% 0,#151319,#0c0b0f)}
+.art-cons h4{margin:0 0 2px;font-family:var(--sans);font-size:12px;letter-spacing:.16em;color:var(--boku);text-transform:uppercase}
+.art-cons .tag{font-family:var(--mono);font-size:10.5px;color:var(--shu);letter-spacing:.04em}
+.art-cons .csvg{width:100%;height:auto;margin-top:8px;font-family:var(--sans)}
+.art-cons p{font-size:13.5px;color:#cfc9bd;margin:10px 0 4px;max-width:72ch}
+.art-cons p b{color:var(--ink)}
+.art-cons p .em{color:var(--shu);font-weight:600}
+
+/* ── 表 ───────────────── */
+.art-tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px;margin-top:6px}
+table.art-t{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--sans)}
+table.art-t th,table.art-t td{padding:9px 13px;text-align:left;font-size:12.5px;border-bottom:1px solid var(--line);vertical-align:top}
+table.art-t th{color:var(--muted);font-weight:500;letter-spacing:.03em;font-size:10.5px;text-transform:uppercase;background:#111014}
+table.art-t td:first-child,table.art-t th:first-child{font-family:var(--serif);font-size:13px;white-space:nowrap}
+table.art-t td.ax{font-family:var(--mono);color:var(--boku);white-space:nowrap}
+table.art-t tr:last-child td{border-bottom:0}
+table.art-t tr.hot td{background:#17151b}
+.gdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:middle}
+
+.art-foot{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--sans);font-size:11.5px;color:var(--residue);line-height:2}
+.art-foot a{color:var(--muted);text-decoration:none;border-bottom:1px dashed var(--residue)}
+.art-foot .src{color:var(--muted)}
+
+@media(max-width:660px){
+  .art-title{font-size:26px}
+  .art-ctrl-note{width:100%}
+}
+</style>
+
+<div class="art-root">
+<div class="art-wrap">
+
+  <div class="art-top">
+    <div class="art-depth">深度
+      <span class="art-dots">
+        <i class="art-dot"></i><i class="art-dot"></i><i class="art-dot on"></i><i class="art-dot"></i><i class="art-dot"></i>
+      </span>
+      <b style="margin-left:8px">層2</b>&nbsp;記譜の平面
+    </div>
+    <a class="art-up" href="../index.html">▲ 浮上</a>
+  </div>
+
+  <header class="art-head">
+    <div class="art-kicker">c16 · notational density spectrum</div>
+    <h1 class="art-title">記譜密度スペクトル</h1>
+    <div class="art-sub">グッドマン『芸術の言語』の二軸——充満↔分節・自筆↔他筆——を、二値規定から解釈的に連続平面へ開く</div>
+  </header>
+
+  <p class="art-lede">
+    グッドマンは<b>自筆的／他筆的</b>を二値——複製が真正たりうるか否か——と規定し、<b>分節性／充満性</b>を記号スキームの<b>位相的</b>性質（任意の二標のあいだに第三が入りうるか）として論じた。どちらも本来スカラーではない。
+    本研究はこれをあえて連続平面へ<b>開く</b>——が、この連続化はグッドマンの規定ではなく<b>解釈的操作</b>である。横軸＝記号密度は
+    <span class="eq">分節的 articulate</span> から
+    <span class="eq">充満的 dense</span> へ、gzipバイトを<b>代理指標</b>に連続化できる。だが縦軸＝同一性は連続化に抵抗し、
+    <span class="eq">他筆的 allographic</span> と
+    <span class="eq">自筆的 autographic</span> のあいだで<b>ほぼ二値のまま残る</b>。
+    ゆえにこの平面は一様でなく<b>構造的に偏る</b>：二軸は独立でなく相関し（dx≈ay）、点は対角の帯に集まる。絵画・楽譜・自然言語・図面・IFC・g-code を置くと、建築は<b>他筆・分節の半平面内で位置を滑らせる</b>（RQ1）。
+    そして実測——<b>平文＝充満的・g-code＝分節的</b>——を重ねると、二分法が一箇所で破れる。ただし破れるのは軸上の回帰ではなく、<b>記号スキームと被指示対象という水準の写像</b>においてである。
+  </p>
+
+  <!-- ══ 1. 記譜密度平面 ══ -->
+  <section class="art-sec">
+    <div class="art-h">記譜密度の二軸平面 — 各記譜をどこに置くか<span>Goodman 1968/76, 第III–V部</span></div>
+
+    <div class="art-ctrl">
+      <div class="art-seg" role="group" aria-label="重ね合わせるレイヤ">
+        <button data-layer="band" class="on"><span class="sqx"></span>建築の揺れ（RQ1）</button>
+        <button data-layer="meas" class="on"><span class="sqx"></span>本研究の実測</button>
+        <button data-layer="brk" class="on"><span class="sqx"></span>二分法の破れ目</button>
+      </div>
+      <span class="art-ctrl-note">点にカーソルを合わせると詳細。トグルで帯・実測点・再充満化の矢印を切替え。</span>
+    </div>
+
+    <div class="art-chartbox">
+      <svg class="art-svg" id="art-plane" viewBox="0 0 920 640" role="img"
+           aria-label="記譜密度と自筆的/他筆的の二軸平面に6つの記譜形式を配置した散布図"></svg>
+    </div>
+
+    <div class="art-info" id="art-info">
+      <div class="fi-t">g-code <small>分節の極／水準の写像 · 朱</small><span class="fi-c">L(M) raw 96,616 B</span></div>
+      <div class="fi-d">工具軌跡を全行書き下す＝記号スキームとしては統語的に完全分節・他筆的で、この平面上の位置は動かない。破れるのは水準：被指示対象＝造形物の稠密性（積層の艶・垂れ）は充満的である。軸の回帰ではなく、分節的スキームが充満的な物質を上演する<b>水準間の写像</b>。</div>
+    </div>
+
+    <div class="art-legend">
+      <div class="lg"><span class="sw" style="background:var(--boku)"></span>墨 記譜・テキスト・哲学</div>
+      <div class="lg"><span class="sw" style="background:var(--shu)"></span>朱 建築・物質（＝揺れる群）</div>
+      <div class="lg"><span class="swb"></span>建築の揺れ帯 RQ1</div>
+      <div class="lg"><span class="swd"></span>本研究の実測点</div>
+    </div>
+
+    <p class="art-ctrl-note" style="margin-top:14px;line-height:1.75;max-width:74ch">
+      読み方：この平面は二値規定を<b style="color:var(--ink)">解釈的に</b>開いたもの。<b style="color:var(--ink)">連続なのは密度軸のみ</b>（gzipバイトを代理指標に配置）で、<b style="color:var(--ink)">同一性軸はほぼ二値</b>のまま——複製が真正性を保つか否かは程度問題になりにくい。二軸は独立でなく<b style="color:var(--ink)">相関</b>し（dx≈ay）、点は対角の帯に集まる。斜線の象限は定義上ほぼ空で、平面は一様でなく<b style="color:var(--ink)">構造的に偏っている</b>。
+    </p>
+  </section>
+
+  <!-- ══ 2. 破れ目 ══ -->
+  <section class="art-sec">
+    <div class="art-h">二分法の破れ目 — 再充満化（re-repletion）<span>軸上でなく水準間で破れる</span></div>
+    <div class="art-cons">
+      <h4>分節的スキームが、水準を跨いで充満的な対象を上演する <span class="tag">§break note</span></h4>
+      <svg class="csvg" id="art-brk" viewBox="0 0 920 150" role="img"
+           aria-label="記号スキーム（分節の極で不動）と被指示対象＝造形物（充満的）の二水準と、その間の写像を示す図"></svg>
+      <p>
+        グッドマンの充満↔分節は、ふつう<b>分節化＝進歩</b>の一方通行として読まれ、その極北が g-code——記号スキームとしてはこれ以上分節できない。だがここで<b>水準を分けねばならない</b>。グッドマンの体系は<b>記号スキーム</b>（スコア）と<b>被指示対象</b>（上演・造形物）を峻別する。
+        <span class="em">記号スキームの分節性は変わらない。</span>g-code の一行一行は座標の羅列＝統語的に完全分節のままである。変わるのは<b>被指示対象＝造形物の稠密性</b>——積層の艶、垂れ、温度による収縮。これは印刷された<i>対象</i>の性質であって、記号スキームの density ではない。
+        だから「軸が充満へ回帰する」のではない。分節的なスキームが充満的な物質を上演する、<span class="em">スキームと対象という水準間の写像</span>が起きるのだ（これを再充満化と呼ぶ）。
+        同じ水準の跨ぎは木工の<b>墨壺の線</b>にもある。分節的記号に見えて、大工は線の<i>どちら側を挽くか</i>（墨残し・墨半分）という慣習で<i>対象側</i>の物質的微差を運用している——記号か、身体技法か。
+        <b>分節化しきったスキームが、その徹底ゆえに対象の物質と再接触する</b>。二軸の二分法は軸上でなく水準間で破れ、残余は消えずに担い手（水準）を変えて回帰する。
+      </p>
+    </div>
+  </section>
+
+  <!-- ══ 3. 座標表 ══ -->
+  <section class="art-sec">
+    <div class="art-h">配置の根拠<span>Goodman 記譜論 ＋ rosetta_measure.py 実測</span></div>
+    <div class="art-tablewrap">
+      <table class="art-t" id="art-tbl">
+        <thead><tr>
+          <th>記譜形式</th><th>密度軸 分節↔充満</th><th>同一性軸 他筆↔自筆</th><th>グッドマンの判定</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="art-foot">
+    <div class="src">出典：20_系譜/系譜_グッドマン記譜論.md（『芸術の言語』第III–V部：自筆的／他筆的・統語的意味的分節性・充満性）／
+    40_文献庫/精読ノート/グッドマン芸術の言語_抜粋.md ／ 実測点は 60_実装/実装ノート_記述長の実測.md（rosetta_measure.py, 2026-07-03：平文＝充満的・g-code＝分節的）。
+    軸上の座標はグッドマンの二値規定を解釈的に連続平面へ開いた質的配置であり、連続化されるのは密度軸のみ（gzip バイトを代理指標に配置。density は本来スカラーでなく記号スキームの位相的性質）。同一性軸は連続化に抵抗しほぼ二値のまま残る。破れ目は軸上でなく記号スキームと被指示対象の水準間の写像として描いた（「再充満化」、系譜_建築表現論エヴァンスからカンナーツ 参照）。</div>
+    接続：中心の問い_記述長の保存則（RQ1 記譜密度）/ 系譜_グッドマン記譜論 / 系譜_MDL記述長 / 系譜_ピコン物質性の政治 / 系譜_身体と暗黙知 ·
+    <a href="../index.html">▲ 浮上</a>
+  </footer>
+
+</div>
+</div>
+
+<script>
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  function el(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+  var GCOL={boku:'#cfc8b8',ai:'#6f9fd8',shu:'#d95a3c'};
+
+  // ── データ：dx=密度(0分節→1充満), ay=同一性(0他筆→1自筆) ──
+  var DATA=[
+    {id:'paint',name:'絵画',sub:'自筆的の極 · 墨',g:'boku',dx:0.93,ay:0.93,lp:'lb',code:'記譜なし',
+     jd:'非記譜・充満・自筆',
+     axd:'あらゆる微差が意味（充満的の極）',axi:'複製は同一性を持たない＝来歴が決める（自筆的の極）',
+     desc:'線の太り・掠れ・速度——あらゆる微差が意味を担う（充満的）。複製は原作の同一性を持たない＝制作の来歴が作品を決める（自筆的）。記譜を持たない芸術の基準点。'},
+    {id:'score',name:'楽譜',sub:'他筆的の極 · 墨',g:'boku',dx:0.14,ay:0.13,lp:'rt',code:'notation',
+     jd:'純粋記譜（範例）',
+     axd:'統語的・意味的分節＋有限差異化を満たす',axi:'スコア適合ならどの演奏も同一作品（他筆的）',
+     desc:'グッドマンの純粋記譜の範例。統語的・意味的に分節し、有限差異化を満たす。スコアに適合する限りどの演奏も「同じ作品」＝同一性は記譜に宿る（他筆的）。'},
+    {id:'nl',name:'自然言語',sub:'記譜の失格者 · 墨',g:'boku',dx:0.60,ay:0.32,lp:'rt',code:'平文 154 B',
+     jd:'意味的分節を欠く＝非記譜',
+     axd:'綴りは分節的だが意味は稠密・多義（充満寄り）',axi:'小説の同一性は綴りに宿る（他筆寄り）',
+     desc:'綴りは分節的だが意味は稠密で多義——意味的分節性を満たさず、グッドマンの意味で記譜ではない。小説の同一性は綴りに宿る（他筆寄り）が、含みは読み手の解釈へ委ねる。'},
+    {id:'draw',name:'建築図面',sub:'混合体 · 朱',g:'shu',dx:0.48,ay:0.56,lp:'lb',code:'SVG 409 B',
+     jd:'記譜と絵画の混合体',
+     axd:'寸法・記号は分節／線幅・影・添景は充満',axi:'不完全な指示書＝現場判断が補完（混合）',
+     desc:'寸法・記号は分節的、線の太さ・影・添景は充満的。他筆的記譜と自筆的絵画の混合体。楽譜に近い指示書だが指示は不完全で、他図書と現場判断が補完する。'},
+    {id:'ifc',name:'IFC',sub:'純他筆化の試み · 朱',g:'shu',dx:0.24,ay:0.22,lp:'rt',code:'IFC 544 B',
+     jd:'純他筆化の運動',
+     axd:'あらゆる差異を分節的属性へ還元しようとする',axi:'公的同一性を記譜側へ繰り込む（他筆化）',
+     desc:'あらゆる差異を分節的属性へ還元し、純粋に他筆的たろうとする運動。BIMデータ審査は建物の公的同一性を記譜側へ繰り込む。だが残余は分節化を逃れ物質・身体へ沈む。'},
+    {id:'gcode',name:'g-code',sub:'分節の極／水準の写像 · 朱',g:'shu',dx:0.10,ay:0.09,lp:'rt',code:'raw 96,616 B',
+     jd:'記号スキーム＝完全分節（不動）',
+     axd:'統語的に完全分節（極）。稠密なのは被指示対象＝造形物の側',axi:'工具軌跡＝完全に記譜化（他筆的の極）',
+     desc:'工具軌跡を全行書き下す＝記号スキームとしては統語的に完全に分節的・他筆的で、この平面上の位置は動かない。破れるのは水準：出力される造形物（被指示対象）の物質的質は充満的であり、分節的スキームが充満的物質を上演する水準間の写像が起きる（＝再充満化）。'}
+  ];
+
+  // ── 座標変換 ──
+  var PL=132, PR=812, PT=66, PB=548;
+  var W=PR-PL, H=PB-PT;
+  function X(dx){return PL+dx*W;}
+  function Y(ay){return PB-ay*H;}
+
+  var svg=document.getElementById('art-plane');
+
+  // defs: 密度グラデ
+  var defs=el('defs',{});
+  var lg=el('linearGradient',{id:'densgrad',x1:'0',y1:'0',x2:'1',y2:'0'});
+  lg.appendChild(el('stop',{offset:'0',   'stop-color':'#6f9fd8','stop-opacity':'0.05'}));
+  lg.appendChild(el('stop',{offset:'0.5', 'stop-color':'#0e0e10','stop-opacity':'0'}));
+  lg.appendChild(el('stop',{offset:'1',   'stop-color':'#d95a3c','stop-opacity':'0.08'}));
+  defs.appendChild(lg);
+  // 矢頭
+  var mk=el('marker',{id:'ah',markerWidth:'9',markerHeight:'9',refX:'6',refY:'3',orient:'auto',markerUnits:'strokeWidth'});
+  mk.appendChild(el('path',{d:'M0,0 L6,3 L0,6 Z',fill:'var(--boku)'}));
+  defs.appendChild(mk);
+  // 希薄象限用の斜線パターン
+  var hp=el('pattern',{id:'sparse',width:'9',height:'9',patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'});
+  hp.appendChild(el('line',{x1:0,y1:0,x2:0,y2:9,stroke:'#2f2d34','stroke-width':1}));
+  defs.appendChild(hp);
+  svg.appendChild(defs);
+
+  // 背景密度グラデ
+  svg.appendChild(el('rect',{x:PL,y:PT,width:W,height:H,fill:'url(#densgrad)'}));
+
+  // 希薄／空象限：連続化は均質でない（構造的な偏り）
+  // 左上＝自筆的×分節的（定義上ほぼ空：自筆的作品は記譜化に抵抗）
+  svg.appendChild(el('rect',{x:PL,y:PT,width:W/2,height:H/2,fill:'url(#sparse)',opacity:0.55}));
+  // 右下＝他筆的×充満的（対角外の希薄域）
+  svg.appendChild(el('rect',{x:PL+W/2,y:PT+H/2,width:W/2,height:H/2,fill:'url(#sparse)',opacity:0.28}));
+
+  // 象限の中心十字（かすれ）
+  svg.appendChild(el('line',{x1:X(0.5),y1:PT,x2:X(0.5),y2:PB,stroke:'#26252a','stroke-width':1,'stroke-dasharray':'2 5'}));
+  svg.appendChild(el('line',{x1:PL,y1:Y(0.5),x2:PR,y2:Y(0.5),stroke:'#26252a','stroke-width':1,'stroke-dasharray':'2 5'}));
+  // 外枠
+  svg.appendChild(el('rect',{x:PL,y:PT,width:W,height:H,fill:'none',stroke:'#2f2d34','stroke-width':1}));
+
+  // 象限ラベル
+  function qlab(x,y,anchor,big,small){
+    var a=el('text',{x:x,y:y,'text-anchor':anchor,class:'quadb'});a.textContent=big;svg.appendChild(a);
+    var b=el('text',{x:x,y:y+15,'text-anchor':anchor,class:'quad'});b.textContent=small;svg.appendChild(b);
+  }
+  qlab(X(0.02)+8,PT+20,'start','自筆的 × 分節的','定義上ほぼ空 — 自筆的は記譜化に抵抗');
+  qlab(X(0.98)-8,PT+20,'end','自筆的 × 充満的','真正性は来歴に宿る');
+  qlab(X(0.02)+8,PB-24,'start','他筆的 × 分節的','同一性は記譜に宿る');
+  qlab(X(0.98)-8,PB-24,'end','他筆的 × 充満的','記譜を装う多義');
+
+  // ── 軸ラベル ──
+  // X軸
+  var xl=el('text',{x:PL,y:PB+30,'text-anchor':'start',class:'axend'});xl.textContent='← 分節的 articulate';svg.appendChild(xl);
+  var xr=el('text',{x:PR,y:PB+30,'text-anchor':'end',class:'axend'});xr.textContent='充満的 dense →';svg.appendChild(xr);
+  var xc=el('text',{x:X(0.5),y:PB+30,'text-anchor':'middle',class:'axttl'});xc.textContent='記号密度';svg.appendChild(xc);
+  var xs=el('text',{x:X(0.5),y:PB+46,'text-anchor':'middle',class:'axsub'});xs.textContent='統語的・意味的分節性 ←→ 稠密性・充満性（物質的微差の動員）';svg.appendChild(xs);
+  // Y軸（回転）
+  var yb=el('text',{x:0,y:0,'text-anchor':'end',class:'axend',transform:'translate('+(PL-42)+','+(PB)+') rotate(-90)'});yb.textContent='他筆的 allographic ↓';svg.appendChild(yb);
+  var yt=el('text',{x:0,y:0,'text-anchor':'start',class:'axend',transform:'translate('+(PL-42)+','+(PT)+') rotate(-90)'});yt.textContent='↑ 自筆的 autographic';svg.appendChild(yt);
+  var yc=el('text',{x:0,y:0,'text-anchor':'middle',class:'axttl',transform:'translate('+(PL-58)+','+((PT+PB)/2)+') rotate(-90)'});yc.textContent='同一性の所在';svg.appendChild(yc);
+  var ys=el('text',{x:0,y:0,'text-anchor':'middle',class:'axsub',transform:'translate('+(PL-44)+','+((PT+PB)/2)+') rotate(-90)'});ys.textContent='記譜への適合 ←→ 制作の来歴';svg.appendChild(ys);
+
+  // ── 建築の揺れ帯（band layer）──
+  var bandG=el('g',{'data-lyr':'band'});
+  (function(){
+    var A=DATA.find(function(d){return d.id==='gcode';});
+    var B=DATA.find(function(d){return d.id==='draw';});
+    var ax=X(A.dx),ay=Y(A.ay),bx=X(B.dx),by=Y(B.ay);
+    var mx=(ax+bx)/2,my=(ay+by)/2;
+    var ang=Math.atan2(by-ay,bx-ax)*180/Math.PI;
+    var len=Math.hypot(bx-ax,by-ay);
+    var rx=len/2+64, ry=94;
+    bandG.appendChild(el('ellipse',{cx:mx,cy:my,rx:rx,ry:ry,class:'band',transform:'rotate('+ang.toFixed(2)+' '+mx+' '+my+')'}));
+    var bl=el('text',{x:mx+96,y:my-96,'text-anchor':'start',class:'bandlab'});bl.textContent='建築＝半平面内で滑る';
+    var bl2=el('text',{x:mx+96,y:my-82,'text-anchor':'start',class:'quad',fill:'var(--shu)','fill-opacity':'0.85'});bl2.textContent='他筆・分節の半平面内を 図面→IFC→g-code で滑る（RQ1）';
+    bandG.appendChild(bl);bandG.appendChild(bl2);
+    // 揺れの矢印（帯内をなぞる）
+    bandG.appendChild(el('path',{d:'M'+bx+','+by+' Q'+(mx+40)+','+(my-30)+' '+ax+','+ay,fill:'none',stroke:'var(--shu)','stroke-width':1.3,'stroke-opacity':0.5,'stroke-dasharray':'1 4'}));
+  })();
+  svg.appendChild(bandG);
+
+  // ── 破れ目：再充満化の矢印（brk layer）──
+  var brkG=el('g',{'data-lyr':'brk',class:'brk'});
+  (function(){
+    var G=DATA.find(function(d){return d.id==='gcode';});
+    var gx=X(G.dx),gy=Y(G.ay);
+    // 平面内では動かさない：破れは軸上でなく水準間にあることを注記で示す
+    var nx=X(0.40), ny=Y(0.20);
+    var d='M'+(gx+8)+','+(gy-4)+' Q'+X(0.24)+','+Y(0.02)+' '+(nx-6)+','+(ny+8);
+    brkG.appendChild(el('path',{d:d,class:'barrow','marker-end':'url(#ah)'}));
+    var t1=el('text',{x:nx,y:ny,'text-anchor':'start',class:'blab'});
+    t1.innerHTML='<tspan font-weight="600">破れは平面の外にある</tspan>';brkG.appendChild(t1);
+    var t2=el('text',{x:nx,y:ny+15,'text-anchor':'start',class:'quad',fill:'var(--boku)'});
+    t2.textContent='スキームは分節の極で不動。稠密なのは被指示対象＝造形物（別水準）';brkG.appendChild(t2);
+    var t3=el('text',{x:nx,y:ny+29,'text-anchor':'start',class:'quad',fill:'var(--residue)'});
+    t3.textContent='→ 下段「二分法の破れ目」＝水準間の写像を参照';brkG.appendChild(t3);
+  })();
+  svg.appendChild(brkG);
+
+  // ── 実測点（meas layer）──
+  var measG=el('g',{'data-lyr':'meas',class:'meas'});
+  (function(){
+    // 平文＝充満的：自然言語より充満側へ押し込む
+    var mpts=[
+      {name:'実測 平文＝充満的',mx:0.74,my:0.28,tie:'nl',sub:'gzip 150 B · 含みを人間へ委ね充満側'},
+      {name:'実測 g-code＝分節的',mx:0.06,my:0.05,tie:'gcode',sub:'raw 96,616 B · 全て書き下し分節極'}
+    ];
+    mpts.forEach(function(m){
+      var tn=DATA.find(function(d){return d.id===m.tie;});
+      var px=X(m.mx),py=Y(m.my), tx=X(tn.dx),ty=Y(tn.ay);
+      // 紐づけ線
+      measG.appendChild(el('line',{x1:px,y1:py,x2:tx,y2:ty,class:'mtie'}));
+      // ダイヤ
+      var s=6.5;
+      measG.appendChild(el('path',{d:'M'+px+','+(py-s)+' L'+(px+s)+','+py+' L'+px+','+(py+s)+' L'+(px-s)+','+py+' Z',class:'md'}));
+      var anchor = m.mx>0.5?'end':'start';
+      var lx = m.mx>0.5?px-11:px+11;
+      var l1=el('text',{x:lx,y:py-2,'text-anchor':anchor,class:'mlab'});l1.textContent=m.name;measG.appendChild(l1);
+      var l2=el('text',{x:lx,y:py+11,'text-anchor':anchor,class:'quad',fill:'var(--shu)','fill-opacity':'0.8'});l2.textContent=m.sub;measG.appendChild(l2);
+    });
+  })();
+  svg.appendChild(measG);
+
+  // ── 点（最前面）──
+  var info=document.getElementById('art-info');
+  var tbody=document.querySelector('#art-tbl tbody');
+  var ptsG=el('g',{});
+  var pts=[];
+  DATA.forEach(function(d,i){
+    var px=X(d.dx),py=Y(d.ay);
+    var g=el('g',{class:'pt','data-i':i});
+    // ドット
+    var dot=el('circle',{cx:px,cy:py,r:7.5,class:'dot',fill:GCOL[d.g],stroke:'#0e0e10','stroke-width':2});
+    g.appendChild(dot);
+    // ラベル配置
+    var anchor,lx,ly;
+    if(d.lp==='rt'){anchor='start';lx=px+13;ly=py-6;}
+    else if(d.lp==='lb'){anchor='end';lx=px-13;ly=py+16;}
+    else {anchor='start';lx=px+13;ly=py+16;}
+    var t=el('text',{x:lx,y:ly,'text-anchor':anchor,class:'plabel'});t.textContent=d.name;g.appendChild(t);
+    var s=el('text',{x:lx,y:ly+13,'text-anchor':anchor,class:'psub'});s.textContent=d.sub;g.appendChild(s);
+    // ヒット
+    var ht=el('circle',{cx:px,cy:py,r:26,fill:'transparent'});g.appendChild(ht);
+    ptsG.appendChild(g);
+    pts.push({d:d,g:g,dot:dot});
+  });
+  svg.appendChild(ptsG);
+
+  // ── ハイライト ──
+  function focus(i){
+    pts.forEach(function(p,j){
+      p.g.classList.toggle('dim',i!=null&&j!=i);
+      p.g.classList.toggle('act',j===i);
+      p.dot.setAttribute('r', j===i?10:7.5);
+      p.dot.setAttribute('stroke-width', j===i?2.5:2);
+      if(j===i)p.dot.setAttribute('stroke','#fff'); else p.dot.setAttribute('stroke','#0e0e10');
+    });
+    Array.prototype.forEach.call(tbody.children,function(tr,j){tr.classList.toggle('hot',j===i);});
+    if(i==null)return;
+    var d=DATA[i];
+    info.style.borderLeftColor=GCOL[d.g];
+    info.innerHTML='<div class="fi-t">'+d.name+' <small>'+d.sub+'</small><span class="fi-c">L(M) '+d.code+'</span></div><div class="fi-d">'+d.desc+'</div>';
+  }
+  function reset(){
+    pts.forEach(function(p){p.g.classList.remove('dim','act');p.dot.setAttribute('r',7.5);p.dot.setAttribute('stroke-width',2);p.dot.setAttribute('stroke','#0e0e10');});
+    Array.prototype.forEach.call(tbody.children,function(tr){tr.classList.remove('hot');});
+  }
+  ptsG.addEventListener('mouseover',function(e){var t=e.target.closest('.pt');if(t)focus(+t.getAttribute('data-i'));});
+  ptsG.addEventListener('mouseout',function(e){if(!ptsG.contains(e.relatedTarget))reset();});
+
+  // ── レイヤトグル ──
+  var layers={band:bandG,meas:measG,brk:brkG};
+  Array.prototype.forEach.call(document.querySelectorAll('.art-seg button'),function(b){
+    b.addEventListener('click',function(){
+      var key=b.getAttribute('data-layer');
+      var on=b.classList.toggle('on');
+      layers[key].classList.toggle('layer-off',!on);
+    });
+  });
+
+  // ── 表 ──
+  DATA.forEach(function(d,i){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td><span class="gdot" style="background:'+GCOL[d.g]+'"></span>'+d.name+'</td>'+
+      '<td>'+d.axd+'</td>'+
+      '<td>'+d.axi+'</td>'+
+      '<td class="ax">'+d.jd+'</td>';
+    tr.addEventListener('mouseover',function(){focus(i);});
+    tr.addEventListener('mouseout',reset);
+    tbody.appendChild(tr);
+  });
+
+  // ── 破れ目パネルの小図 ──
+  (function(){
+    var c=document.getElementById('art-brk');
+    var x0=230,x1=770;
+    function xo(t){return x0+t*(x1-x0);} // t:0分節→1充満
+    var yA=34, yB=116;
+    // 二つの水準のベースライン
+    c.appendChild(el('line',{x1:x0,y1:yA,x2:x1,y2:yA,stroke:'#26252a','stroke-width':1}));
+    c.appendChild(el('line',{x1:x0,y1:yB,x2:x1,y2:yB,stroke:'#26252a','stroke-width':1}));
+    // 水準ラベル（左）
+    var la=el('text',{x:x0-16,y:yA+4,'text-anchor':'end',fill:'#8b857a','font-size':11,'font-family':'var(--sans)'});la.textContent='記号スキーム（スコア）';c.appendChild(la);
+    var lb=el('text',{x:x0-16,y:yB+4,'text-anchor':'end',fill:'#8b857a','font-size':11,'font-family':'var(--sans)'});lb.textContent='被指示対象（造形物）';c.appendChild(lb);
+    // 各水準の端ラベル（分節↔充満）
+    [yA,yB].forEach(function(yy){
+      var eL=el('text',{x:x0,y:yy-9,'text-anchor':'start',fill:'#6b6660','font-size':9.5,'font-family':'var(--sans)'});eL.textContent='分節的';c.appendChild(eL);
+      var eR=el('text',{x:x1,y:yy-9,'text-anchor':'end',fill:'#6b6660','font-size':9.5,'font-family':'var(--sans)'});eR.textContent='充満的';c.appendChild(eR);
+    });
+    // g-code：スキームは分節極で不動
+    var gx=xo(0.08);
+    c.appendChild(el('circle',{cx:gx,cy:yA,r:6.5,fill:'#d95a3c'}));
+    var gt=el('text',{x:gx+12,y:yA+4,'text-anchor':'start',fill:'#ece7db','font-size':11.5,'font-family':'var(--serif)'});gt.textContent='g-code＝完全分節のまま不動';c.appendChild(gt);
+    // 造形物：対象は充満側
+    var ox=xo(0.92);
+    c.appendChild(el('circle',{cx:ox,cy:yB,r:6.5,fill:'none',stroke:'#d95a3c','stroke-width':1.8}));
+    var ot=el('text',{x:ox-12,y:yB+4,'text-anchor':'end',fill:'#d95a3c','font-size':11.5,'font-family':'var(--serif)'});ot.textContent='造形物＝充満的（艶・垂れ）';c.appendChild(ot);
+    // 水準間の写像（上演）＝再充満化
+    c.appendChild(el('path',{d:'M'+(gx+4)+','+(yA+9)+' C'+xo(0.30)+','+(yA+48)+' '+xo(0.70)+','+(yB-48)+' '+(ox-4)+','+(yB-9),fill:'none',stroke:'#d95a3c','stroke-width':1.8,'marker-end':'url(#ah)'}));
+    var mc=el('text',{x:xo(0.30),y:(yA+yB)/2+3,'text-anchor':'middle',fill:'#d95a3c','font-size':10.5,'font-family':'var(--mono)'});mc.textContent='上演＝水準間の写像';c.appendChild(mc);
+    var mc2=el('text',{x:xo(0.30),y:(yA+yB)/2+17,'text-anchor':'middle',fill:'#8b857a','font-size':9.5,'font-family':'var(--sans)'});mc2.textContent='＝再充満化（軸上でなく水準間）';c.appendChild(mc2);
+  })();
+
+})();
+</script>
+
+</body>
+</html>

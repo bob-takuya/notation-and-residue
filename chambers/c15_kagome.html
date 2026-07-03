@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+  --line:#26252a;
+  --mono:"SFMono-Regular",Menlo,monospace;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  --sans:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+.art-root{
+  background:var(--bg); color:var(--ink);
+  font-family:var(--serif); line-height:1.85;
+  margin:0; padding:0 20px 96px;
+  -webkit-font-smoothing:antialiased;
+}
+.art-wrap{max-width:920px;margin:0 auto}
+
+/* ── 深度インジケータ / 浮上 ───────────────── */
+.art-top{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 0 8px;font-family:var(--sans);font-size:11px;
+  color:var(--muted);letter-spacing:.08em;
+}
+.art-depth{display:flex;gap:5px;align-items:center}
+.art-depth b{color:var(--ink);font-weight:600}
+.art-dots{display:flex;gap:4px;margin-left:6px}
+.art-dot{width:7px;height:7px;border-radius:50%;border:1px solid var(--residue)}
+.art-dot.on{background:var(--shu);border-color:var(--shu)}
+.art-up{color:var(--muted);text-decoration:none;border-bottom:1px dashed var(--residue);padding-bottom:1px}
+.art-up:hover{color:var(--ink)}
+
+/* ── 見出し ───────────────── */
+.art-head{margin:22px 0 4px}
+.art-kicker{font-family:var(--sans);font-size:11px;letter-spacing:.34em;color:var(--shu);text-transform:uppercase;margin-bottom:14px}
+.art-title{font-size:34px;line-height:1.25;margin:0 0 6px;font-weight:600;letter-spacing:.02em}
+.art-sub{color:var(--muted);font-size:14px;font-family:var(--sans);letter-spacing:.04em}
+.art-lede{font-size:15.5px;color:#cfc9bd;margin:26px 0 8px;max-width:66ch}
+.art-lede b{color:var(--ink);font-weight:600}
+.eq{font-family:var(--mono);font-size:13px;color:var(--boku);background:#161519;border:1px solid var(--line);border-radius:5px;padding:1px 7px;white-space:nowrap}
+
+/* ── セクション ───────────────── */
+.art-sec{margin-top:50px}
+.art-h{font-family:var(--sans);font-size:12px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:baseline}
+.art-h span{color:var(--residue);font-size:10.5px;letter-spacing:.05em}
+
+/* ── コントロール ───────────────── */
+.art-ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 6px;font-family:var(--sans)}
+.art-seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.art-seg button{
+  background:transparent;color:var(--muted);border:0;
+  padding:7px 15px;font-size:12.5px;font-family:var(--sans);cursor:pointer;
+  letter-spacing:.06em;transition:.18s;
+}
+.art-seg button+button{border-left:1px solid var(--line)}
+.art-seg button.on{background:#1c1b20;color:var(--ink)}
+.art-seg button:hover{color:var(--ink)}
+.art-seg button .sq{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.art-ctrl-note{font-size:11.5px;color:var(--residue);font-family:var(--sans)}
+
+/* ── 織り機 ───────────────── */
+.art-loombox{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:radial-gradient(130% 150% at 20% 0,#141218,#0c0b0f);padding:6px 4px 2px;position:relative;overflow:hidden}
+.art-svg{width:100%;height:auto;display:block;font-family:var(--sans)}
+#art-weave{opacity:0;animation:art-fade 1.2s ease .15s forwards}
+@keyframes art-fade{to{opacity:1}}
+
+.warp{stroke-linecap:round;transition:opacity .35s}
+.cap{stroke-linecap:round;transition:opacity .35s}
+.node-hit{fill:transparent;cursor:pointer}
+.node-ring{fill:none;stroke-width:2.2;transition:r .2s,stroke-width .2s}
+.node-dot{transition:r .2s}
+.node-glow{fill:none;stroke-width:1;opacity:0;transition:opacity .25s}
+.nodeg.on .node-ring{stroke-width:3}
+.nodeg.on .node-glow{opacity:.5}
+.nodeg.anchor .node-ring{stroke-dasharray:3 3}
+.nodeg.dim{opacity:.16}
+.nodeg{cursor:pointer}
+.node-ring.pulse{animation:art-pulse 3.4s ease-in-out infinite}
+@keyframes art-pulse{0%,100%{opacity:.85}50%{opacity:.4}}
+.fraylab{fill:var(--residue);font-size:10px;font-family:var(--sans);letter-spacing:.04em}
+.frayline{fill:none;stroke:var(--residue);stroke-linecap:round}
+.cornlab{fill:var(--muted);font-size:10px;font-family:var(--sans);letter-spacing:.16em}
+
+/* ── 情報ストリップ ───────────────── */
+.art-info{margin-top:10px;min-height:64px;border:1px solid var(--line);border-left-width:3px;border-radius:8px;padding:12px 16px;background:#111014;transition:border-color .2s}
+.art-info .fi-x{font-family:var(--mono);font-size:10.5px;color:var(--residue);letter-spacing:.06em;margin-bottom:3px}
+.art-info .fi-t{font-size:14.5px;font-weight:600;line-height:1.5}
+.art-info .fi-t .cx{color:var(--muted);font-weight:400;font-family:var(--sans);font-size:12.5px;margin:0 6px}
+.art-info .fi-d{font-size:12.5px;color:var(--muted);font-family:var(--sans);margin-top:5px;line-height:1.7}
+.pairtag{display:inline-block;font-family:var(--mono);font-size:10px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);margin-left:8px;vertical-align:1px}
+
+/* ── 凡例 ───────────────── */
+.art-legend{display:flex;gap:20px;flex-wrap:wrap;margin-top:12px;font-family:var(--sans);font-size:11.5px;color:var(--muted);align-items:center}
+.art-legend .lg{display:flex;align-items:center;gap:8px}
+.art-legend .sw{width:24px;height:5px;border-radius:3px;flex:none}
+.art-legend .swn{width:13px;height:13px;border-radius:50%;border:2px solid var(--boku);flex:none}
+.art-legend .swf{width:24px;height:0;border:0;border-top:1.6px dashed var(--residue);flex:none}
+
+/* ── ゼンパー・パネル ───────────────── */
+.art-semper{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:18px 18px 12px;background:linear-gradient(180deg,#121116,#0d0c10);display:grid;grid-template-columns:230px 1fr;gap:20px;align-items:center}
+.art-semper h4{margin:0 0 2px;font-family:var(--sans);font-size:12px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+.art-semper p{font-size:13.5px;color:#cfc9bd;margin:8px 0 4px}
+.art-semper p b{color:var(--ink)}
+.art-semper .ssvg{width:100%;height:auto;font-family:var(--sans)}
+
+/* ── 交差表 ───────────────── */
+.art-tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px;margin-top:6px}
+table.art-t{border-collapse:collapse;width:100%;min-width:600px;font-family:var(--sans)}
+table.art-t th,table.art-t td{padding:9px 13px;text-align:left;font-size:12.5px;border-bottom:1px solid var(--line);vertical-align:top}
+table.art-t th{color:var(--muted);font-weight:500;letter-spacing:.03em;font-size:11px;text-transform:uppercase;background:#111014}
+table.art-t td:first-child{font-family:var(--serif);font-size:13px;white-space:nowrap}
+table.art-t tr:last-child td{border-bottom:0}
+table.art-t tr.hot td{background:#17151b}
+.gdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.tdesc{color:var(--muted);font-size:12px;line-height:1.65}
+
+.art-foot{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--sans);font-size:11.5px;color:var(--residue);line-height:2}
+.art-foot a{color:var(--muted);text-decoration:none;border-bottom:1px dashed var(--residue)}
+.art-foot .src{color:var(--muted)}
+
+@media(max-width:660px){
+  .art-title{font-size:26px}
+  .art-semper{grid-template-columns:1fr}
+  .art-ctrl-note{width:100%}
+}
+</style>
+
+<div class="art-root">
+<div class="art-wrap">
+
+  <div class="art-top">
+    <div class="art-depth">深度
+      <span class="art-dots">
+        <i class="art-dot"></i><i class="art-dot on"></i><i class="art-dot"></i><i class="art-dot"></i><i class="art-dot"></i>
+      </span>
+      <b style="margin-left:8px">層1</b>&nbsp;外観に近い層・織物の表面
+    </div>
+    <a class="art-up" href="../index.html">▲ 浮上</a>
+  </div>
+
+  <header class="art-head">
+    <div class="art-kicker">c15 · weaving the three lineages</div>
+    <h1 class="art-title">三系譜の籠目織り</h1>
+    <div class="art-sub">藍・墨・朱の三本の糸が一枚の布を織る——交点は概念の交差、ほつれは織り込めない残余</div>
+  </header>
+
+  <p class="art-lede">
+    籠目は三方向の竹ひごが編み合う紋様である。ここでは三本を三系譜——<b style="color:var(--ai)">藍</b>＝情報・計算、
+    <b style="color:var(--boku)">墨</b>＝記譜・テキスト、<b style="color:var(--shu)">朱</b>＝建築・物質・政治——に見立てて織る。
+    糸の<b>交点</b>は、二つの系譜がひとつの概念を共に定義する場所（＝圧縮 <span class="eq">L(M)</span> の目）。
+    だが布の縁には、どの縦横にも掛からず<b>ほつれる糸</b>が数本ある。それは織物の格子に登録できなかった残余
+    <span class="eq">L(D|M)</span>——身体・現場・余白として、下流に垂れさがったままの糸だ。無理な綜合への留保として、あえて織らずに残す。
+    三系譜が真に一点で編み合う三重交点は、この布に<b>ただ一つ</b>——記述長の保存則 <span class="eq">L=L(M)+L(D|M)</span> のみ。
+    残りの目は二系譜どうしの二重交点にすぎず、籠目の看板は看板として掲げつつ、実体が「三枚の二軸織りの重ね置き」であることを白い一点だけが破る。
+    布の右縁では織りそのものが解け、残余は装飾の縁でなく<b>面積</b>として広がる。
+  </p>
+
+  <!-- ══ 1. 織り機 ══ -->
+  <section class="art-sec">
+    <div class="art-h">籠目の織り機 — 交点にカーソルを合わせる<span>三方向 = 三系譜</span></div>
+
+    <div class="art-ctrl">
+      <div class="art-seg" id="art-filter" role="group" aria-label="系譜フィルタ">
+        <button data-g="-1" class="on">三系すべて</button>
+        <button data-g="1"><span class="sq" style="background:var(--ai)"></span>藍</button>
+        <button data-g="0"><span class="sq" style="background:var(--boku)"></span>墨</button>
+        <button data-g="2"><span class="sq" style="background:var(--shu)"></span>朱</button>
+      </div>
+      <span class="art-ctrl-note">系譜を選ぶと、その糸だけが浮かび上がる。◯＝概念の交差（ホバーで一行）。白＝唯一の三重交点。右縁へ溶ける帯と破線＝織り込めない残余。<b style="color:var(--residue)">結び目の縦横の座標は指標ではない——「どの系譜対か」だけが意味を持ち、糸に沿った位置は例示にすぎない。</b></span>
+    </div>
+
+    <div class="art-loombox">
+      <svg class="art-svg" id="art-weave" viewBox="0 0 920 600" role="img"
+           aria-label="藍・墨・朱の三系譜が籠目状に織り合う布。交点は概念の交差を示す。"></svg>
+    </div>
+
+    <div class="art-info" id="art-info">
+      <div class="fi-x">交点 / intersection</div>
+      <div class="fi-t">交点にカーソルを重ねると、二系譜が織り出す概念が一行で現れる。</div>
+      <div class="fi-d">たとえば〈藍×朱〉の目——「意味を書かない」という記述の軽さが、意味を負う身体を誰かへ押しつける政治になる、という交差。</div>
+    </div>
+
+    <div class="art-legend">
+      <div class="lg"><span class="sw" style="background:var(--ai)"></span>藍 情報/計算</div>
+      <div class="lg"><span class="sw" style="background:var(--boku)"></span>墨 記譜/テキスト</div>
+      <div class="lg"><span class="sw" style="background:var(--shu)"></span>朱 建築/物質</div>
+      <div class="lg"><span class="swn"></span>二重交点＝概念の交差</div>
+      <div class="lg"><span class="swn" style="border-color:#ece7db;background:#ece7db"></span>三重交点＝保存則（三系が一点で）</div>
+      <div class="lg"><span class="swf"></span>ほつれ・右縁の帯＝残余 L(D|M)</div>
+    </div>
+  </section>
+
+  <!-- ══ 2. ゼンパー ══ -->
+  <section class="art-sec">
+    <div class="art-h">被覆の起源 — なぜ「織物」なのか<span>G. Semper, Die vier Elemente / Der Stil</span></div>
+    <div class="art-semper">
+      <svg class="ssvg" id="art-semper" viewBox="0 0 230 150" role="img"
+           aria-label="三本の糸が結ばれ、結び目から壁へと展開するゼンパー被覆理論の図"></svg>
+      <div>
+        <h4>結び目 → 織物 → 壁</h4>
+        <p>
+          ゼンパーは建築の起源を石でなく<b>織物</b>に置いた。囲いをつくる最初の技術は編むこと・結ぶこと（Knoten）であり、
+          壁 <span class="eq">Wand</span> は衣 <span class="eq">Gewand</span> と語源を分かちあう。石積みはのちに来た構造で、
+          壁面が担う<b>意味は被覆（Bekleidung）の側</b>にある——構造を覆い、そこへ表象を担わせる膜こそ建築だ、と。
+        </p>
+        <p style="color:var(--muted);font-size:12.5px">
+          この研究の記譜もまた被覆である。JSONもIFCも図面も、物質という構造を覆い、意味を担う膜として掛かる。
+          だから三系譜を<b>織物として</b>重ねる——綜合の宣言ではなく、被覆の一枚として。だが被覆は完全には織り切れない：右縁で織りが解け、残余が面として残るのは、留保を言葉でなく<b>織りの破れ</b>として担保するためだ。三軸が完全に織り合う布は描かない。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 3. 交差表 ══ -->
+  <section class="art-sec">
+    <div class="art-h">交点の目録 — 一つの三重交点・九つの二重交点と、織れない残余<span>hoverで布と連動</span></div>
+    <div class="art-tablewrap">
+      <table class="art-t" id="art-tbl">
+        <thead><tr>
+          <th>系譜の対</th><th>交差する概念</th><th>目に結ばれる一行</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="art-foot">
+    <div class="src">
+      出典：ゴットフリート・ゼンパー『建築の四要素』（1851）および『様式論』における被覆（Bekleidung）の原理。ネルソン・グッドマン『芸術の言語』——自筆的と他筆的、統語的分節性、充満と分節の区別。アントワーヌ・ピコンの物質性をめぐる政治論。リサネンの最小記述長原理（1978）、L = L(M) + L(D|M) の二部分割。シャノン（1948）の「意味は工学と無関係」というテーゼ。OHCO 仮説と IFC 存在論。籠目は三方向の編組にちなむ。ほつれ糸と右縁の残余帯は「格子に登録されない残余」の視覚化であり、綜合の失敗をあえて面積として残す。
+    </div>
+    接続する概念：記述長の保存則（中心の問い）・グッドマンの記譜論・ピコンの物質性の政治・身体と暗黙知・最小記述長。
+    <a href="../index.html">▲ 浮上</a>
+  </footer>
+
+</div>
+</div>
+
+<script>
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  function el(t,a){var e=document.createElementNS(NS,t);if(a)for(var k in a)e.setAttribute(k,a[k]);return e;}
+  var svg=document.getElementById('art-weave');
+
+  // ── 系譜（三方向） ──────────────
+  // dir 0=墨(水平), 1=藍(60°), 2=朱(120°)
+  var COL=['#cfc8b8','#6f9fd8','#d95a3c'];
+  var NAME=['墨','藍','朱'];
+  var GENUS=['記譜/テキスト','情報/計算','建築/物質'];
+  var ANG=[0, Math.PI/3, 2*Math.PI/3];
+  var U=ANG.map(function(a){return {x:Math.cos(a),y:Math.sin(a)};});
+  var Nrm=ANG.map(function(a){return {x:-Math.sin(a),y:Math.cos(a)};});
+
+  // 織り領域
+  var WX0=110, WY0=70, W=700, H=400, WX1=WX0+W, WY1=WY0+H;
+  var C={x:WX0+W/2, y:WY0+H/2};
+  // 役割の非対称：藍＝圧縮 L(M)（細く密）／墨＝媒体（中庸）／朱＝残余 L(D|M) を負う側（太く疎・張力に歪み・織り切れず切れる）
+  var SD   =[46, 32, 66];       // 糸間隔（藍は密／朱は疎）
+  var KMAXD =[13, 18, 9];       // 本数
+  var WID  =[5.2, 3.4, 7.4];    // 太さ（朱が最も太い）
+  var OPA  =[0.40, 0.46, 0.32]; // 下地の不透明度
+  var RX0  = WX0 + W*0.68;      // ここから右は「織り込めない残余」の帯
+
+  // clipPath / dissolve gradient
+  var defs=el('defs');
+  var cp=el('clipPath',{id:'art-weaveclip'});
+  cp.appendChild(el('rect',{x:WX0,y:WY0,width:W,height:H,rx:2}));
+  defs.appendChild(cp);
+  var grad=el('linearGradient',{id:'art-dissolve',x1:'0',y1:'0',x2:'1',y2:'0'});
+  [['0','0'],['0.52','0'],['0.72','0.5'],['0.86','0.82'],['1','0.97']].forEach(function(s){
+    grad.appendChild(el('stop',{offset:s[0],'stop-color':'#0c0b0f','stop-opacity':s[1]}));
+  });
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+
+  // 布の下地
+  svg.appendChild(el('rect',{x:WX0,y:WY0,width:W,height:H,rx:2,fill:'#0b0a0e','clip-path':'url(#art-weaveclip)'}));
+
+  // ── レイヤ ──────────────
+  var gWarp=el('g',{'clip-path':'url(#art-weaveclip)'});   // 下地の糸
+  var gCap =el('g',{'clip-path':'url(#art-weaveclip)'});   // 織り上（over cap）
+  var gResid=el('g');                                      // 残余（織りの溶解＋ほつれ場）
+  var gFray=el('g');                                       // ほつれ（クリップ外）
+  var gNode=el('g');                                       // 概念交点
+  svg.appendChild(gWarp); svg.appendChild(gCap); svg.appendChild(gResid); svg.appendChild(gFray); svg.appendChild(gNode);
+
+  // ── 糸（各方向のライン）非対称・破断・欠糸 ──────────────
+  var lines=[[],[],[]];   // lines[d] = [{k, p0}]（幾何は完全保持）
+  var warpByDir=[[],[],[]], capByDir=[[],[],[]];
+  for(var d=0; d<3; d++){
+    for(var k=-KMAXD[d]; k<=KMAXD[d]; k++){
+      var p0={x:C.x+k*SD[d]*Nrm[d].x, y:C.y+k*SD[d]*Nrm[d].y};
+      lines[d].push({k:k, p0:p0});
+      // 朱（残余側）は張力に歪む：端点を法線方向へわずかに逃がす
+      var jx=0, jy=0;
+      if(d===2){ var jt=Math.sin(k*1.7)*7; jx=Nrm[d].x*jt; jy=Nrm[d].y*jt; }
+      var a={x:p0.x-U[d].x*720+jx, y:p0.y-U[d].y*720+jy};
+      var b={x:p0.x+U[d].x*720+jx, y:p0.y+U[d].y*720+jy};
+      // 朱の一部は織り込まれず「欠糸（不在）」または「破断（途中で切れる）」
+      var mode = (d===2) ? (((k%3)+3)%3) : 0;
+      if(mode===1){ continue; }   // 欠糸：描かない（幾何だけ残す）
+      var attr={x1:a.x,y1:a.y,x2:b.x,y2:b.y,class:'warp',
+        stroke:COL[d],'stroke-width':WID[d],opacity:OPA[d]};
+      if(mode===2){ attr['stroke-dasharray']='16 13'; attr.opacity=OPA[d]*0.7; }   // 破断糸
+      var ln=el('line',attr);
+      gWarp.appendChild(ln); warpByDir[d].push(ln);
+    }
+  }
+
+  // ── 交点計算 ──────────────
+  function intersect(pa,ua,pb,ub){
+    var det = ua.x*(-ub.y) - (-ub.x)*ua.y;
+    if(Math.abs(det)<1e-9) return null;
+    var dx=pb.x-pa.x, dy=pb.y-pa.y;
+    var ta=(dx*(-ub.y) - (-ub.x)*dy)/det;
+    return {x:pa.x+ta*ua.x, y:pa.y+ta*ua.y};
+  }
+  var pairs=[[0,1],[0,2],[1,2]];
+  var cross=[];   // {p, d1,d2,k1,k2, over}
+  pairs.forEach(function(pr){
+    var d1=pr[0], d2=pr[1];
+    lines[d1].forEach(function(l1){
+      lines[d2].forEach(function(l2){
+        var p=intersect(l1.p0,U[d1],l2.p0,U[d2]);
+        if(!p) return;
+        if(p.x<WX0-4||p.x>WX1+4||p.y<WY0-4||p.y>WY1+4) return;
+        var over = ((l1.k+l2.k)%2===0)? d1 : d2;   // 織り目の上下（交互）
+        cross.push({p:p, d1:d1, d2:d2, k1:l1.k, k2:l2.k, over:over});
+      });
+    });
+  });
+
+  // ── 織り上（over cap）で上下を表現 ──────────────
+  cross.forEach(function(c){
+    var od=c.over, u=U[od], HC=15;
+    var cap=el('line',{
+      x1:c.p.x-u.x*HC, y1:c.p.y-u.y*HC,
+      x2:c.p.x+u.x*HC, y2:c.p.y+u.y*HC,
+      class:'cap', stroke:COL[od],'stroke-width':WID[od], opacity:0.9});
+    cap.__dir=od;
+    gCap.appendChild(cap); capByDir[od].push(cap);
+  });
+
+  // ── 残余帯：織りが右へ向かって解け、格子に織り込めない糸が主役級の面積で垂れる ──
+  gResid.appendChild(el('rect',{x:WX0,y:WY0,width:W,height:H,rx:2,fill:'url(#art-dissolve)','clip-path':'url(#art-weaveclip)'}));
+  (function(){
+    var rng=1;
+    function rnd(){ rng=(rng*9301+49297)%233280; return rng/233280; }
+    var band=WX1-RX0;
+    for(var i=0;i<26;i++){
+      var sy=WY0+(i+0.5)*(H/26);
+      var sx=RX0 - band*0.08 + rnd()*band*0.2;
+      var deg=-10+rnd()*30;                       // 下へ広がりながらほどける
+      var len=band*(0.55+rnd()*0.8);
+      var col=(i%3===0)?'var(--shu)':(i%3===1?'var(--residue)':'var(--boku)');
+      var rad=deg*Math.PI/180, ux=Math.cos(rad), uy=Math.sin(rad), px=-uy, py=ux;
+      var pts=[], steps=16;
+      for(var j=0;j<=steps;j++){
+        var t=j/steps, dist=t*len;
+        var w=Math.sin(t*Math.PI*(2+rnd()*1.6))*(2+t*7);
+        pts.push([sx+ux*dist+px*w, sy+uy*dist+py*w]);
+      }
+      var dp='M'+pts.map(function(p){return p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' L');
+      gResid.appendChild(el('path',{d:dp,fill:'none',stroke:col,'stroke-width':1.5,
+        'stroke-linecap':'round','stroke-dasharray':'2 5',opacity:(0.5+rnd()*0.35).toFixed(2)}));
+    }
+    // 織りと残余の境界（点線）＋帯の見出し
+    gResid.appendChild(el('line',{x1:RX0,y1:WY0,x2:RX0,y2:WY1,stroke:'var(--residue)',
+      'stroke-width':1,'stroke-dasharray':'3 6',opacity:0.5}));
+    var lt=el('text',{x:RX0+band*0.5,y:WY0+18,'text-anchor':'middle',class:'fraylab',
+      style:'font-size:12px;letter-spacing:.12em;fill:var(--shu)'});
+    lt.textContent='織り込めない残余 L(D|M)';
+    gResid.appendChild(lt);
+  })();
+
+  // ── 概念交点データ ──────────────
+  // pair: 系譜対（dir集合） fx,fy: 目標位置(0-1) anchor: ゼンパー錨点
+  var CONCEPTS=[
+    {pair:[0,1,2], triple:true, fx:.36, fy:.5,
+      a:'記述長の保存則 L = L(M)+L(D|M)', b:'三系が一点で編み合う唯一の目',
+      one:'媒体（墨）に載る全長 L が、圧縮（藍）L(M) と残余（朱）L(D|M) の和として一点で保存される——三系譜が「重ね置き」でなく一点で一つの等式を共に定義する、この布で唯一の三重交点。残る九つはすべて二系譜どうしの二重交点にすぎない。'},
+
+    {pair:[0,1], fx:.23, fy:.26,
+      a:'グッドマン統語的分節性', b:'MDL 最小記述長',
+      one:'記号が有限の差異で判別できること——それが L(M) に圧縮できることの前提になる。'},
+    {pair:[0,1], fx:.73, fy:.66,
+      a:'充満(density)', b:'コルモゴロフ計算不能',
+      one:'微細な物質差まで意味を担う「充満」は、最短プログラムでは書き尽くせない。だから残る。'},
+    {pair:[0,1], fx:.5, fy:.87,
+      a:'JSON 図式／体系', b:'記号の scheme / system',
+      one:'具象構文とデータモデルの分離は、グッドマンの図式と体系の区別と同型である。'},
+
+    {pair:[0,2], fx:.16, fy:.11, anchor:true,
+      a:'ゼンパー被覆理論', b:'記譜という膜',
+      one:'壁の起源は織物。記譜もまた被覆——構造を覆い、そこへ意味を担わせる。'},
+    {pair:[0,2], fx:.45, fy:.22,
+      a:'IFC 存在論', b:'純粋な他筆化',
+      one:'全差異を属性へ還元する試み。だが還元しきれぬ残余は物質と身体へ沈む。'},
+    {pair:[0,2], fx:.63, fy:.86,
+      a:'建築図面', b:'自筆的／他筆的の混合',
+      one:'図面は寸法の分節面と、線の太さ・影の充満面をあわせ持つ混合体である。'},
+
+    {pair:[1,2], fx:.6, fy:.33,
+      a:'JSON 意味論的ミニマリズム', b:'装飾の意味への恐怖',
+      one:'「意味は書かない」は中立ではない。意味を負う身体を誰かへ押しつける政治だ。'},
+    {pair:[1,2], fx:.84, fy:.14,
+      a:'MDL 二部分割', b:'ピコン「物質性の政治」',
+      one:'L(M) を短くする選択が、誰が L(D|M) を引き受けるかを決める。'},
+    {pair:[1,2], fx:.8, fy:.82,
+      a:'シャノン「意味は無関係」', b:'施工現場の身体',
+      one:'工学が切り捨てた意味の行方——それは現場の身体労働として、暗黙に発注される。'}
+  ];
+
+  // 目標位置に最も近い、対応する系譜対の交点へ吸着
+  function keyOf(a,b){return Math.min(a,b)+'-'+Math.max(a,b);}
+  var used={};
+  CONCEPTS.forEach(function(cc){
+    if(cc.pair.length!==2){ cc.pt={x:WX0+cc.fx*W, y:WY0+cc.fy*H}; return; }  // 三重交点は明示配置
+    var kk=keyOf(cc.pair[0],cc.pair[1]);
+    var tx=WX0+cc.fx*W, ty=WY0+cc.fy*H, best=null, bd=1e9, bi=-1;
+    cross.forEach(function(c,i){
+      if(keyOf(c.d1,c.d2)!==kk) return;
+      if(used[i]) return;
+      // 縁に近すぎる交点は避ける
+      if(c.p.x<WX0+26||c.p.x>WX1-26||c.p.y<WY0+22||c.p.y>WY1-22) return;
+      var dd=(c.p.x-tx)*(c.p.x-tx)+(c.p.y-ty)*(c.p.y-ty);
+      if(dd<bd){bd=dd;best=c;bi=i;}
+    });
+    if(best){ used[bi]=1; cc.pt=best.p; }
+    else { cc.pt={x:tx,y:ty}; }
+  });
+
+  // ── 概念交点の描画 ──────────────
+  var info=document.getElementById('art-info');
+  var tbody=document.querySelector('#art-tbl tbody');
+  var nodeGs=[], curFilter=-1;
+
+  CONCEPTS.forEach(function(cc,i){
+    var isTri=cc.pair.length>2;
+    var ca=COL[cc.pair[0]], cb=COL[cc.pair[isTri?2:1]];
+    if(isTri){
+      // 三系譜を一点で編む：三方向の糸を交点に通す（真の三重交点の実装）
+      [0,1,2].forEach(function(d){
+        var u=U[d], L=SD[d]*1.9;
+        var tln=el('line',{x1:cc.pt.x-u.x*L,y1:cc.pt.y-u.y*L,
+          x2:cc.pt.x+u.x*L,y2:cc.pt.y+u.y*L,class:'cap',stroke:COL[d],
+          'stroke-width':WID[d]+1.2,'stroke-linecap':'round',opacity:0.96});
+        gCap.appendChild(tln); capByDir[d].push(tln);
+      });
+    }
+    var g=el('g',{class:'nodeg'+(cc.anchor?' anchor':'')+(isTri?' triple':''),'data-i':i});
+    var glow=el('circle',{cx:cc.pt.x,cy:cc.pt.y,r:isTri?20:15,class:'node-glow',stroke:isTri?'#ece7db':ca});
+    var ring=el('circle',{cx:cc.pt.x,cy:cc.pt.y,r:isTri?12.5:8.5,class:'node-ring pulse',stroke:isTri?'#ece7db':ca});
+    var dot =el('circle',{cx:cc.pt.x,cy:cc.pt.y,r:isTri?4.2:3.4,class:'node-dot',fill:isTri?'#ece7db':cb});
+    var hit =el('circle',{cx:cc.pt.x,cy:cc.pt.y,r:isTri?22:17,class:'node-hit'});
+    g.appendChild(glow); g.appendChild(ring); g.appendChild(dot); g.appendChild(hit);
+    if(isTri){
+      var tlab=el('text',{x:cc.pt.x,y:cc.pt.y-19,'text-anchor':'middle',class:'cornlab',
+        style:'fill:#ece7db;font-size:10px;letter-spacing:.14em'});
+      tlab.textContent='三重交点'; g.appendChild(tlab);
+    }
+    gNode.appendChild(g);
+    cc.g=g; cc.ring=ring; cc.glow=glow;
+    nodeGs.push(g);
+    hit.addEventListener('mouseenter',function(){ focus(i); });
+    hit.addEventListener('mouseleave',function(){ blur(); });
+    hit.addEventListener('click',function(){ focus(i); });
+  });
+
+  function pairTag(cc){
+    return cc.pair.map(function(d){
+      return '<span class="pairtag" style="color:'+COL[d]+'">'+NAME[d]+'</span>';
+    }).join('');
+  }
+  function focus(i){
+    var cc=CONCEPTS[i], isTri=cc.pair.length>2;
+    nodeGs.forEach(function(g,j){ g.classList.toggle('on',j===i); });
+    Array.prototype.forEach.call(tbody.children,function(tr,j){ tr.classList.toggle('hot',j===i); });
+    info.style.borderLeftColor= isTri?'#ece7db':COL[cc.pair[0]];
+    var names=cc.pair.map(function(d){return NAME[d];}).join(' × ');
+    var lastc= isTri?'#ece7db':COL[cc.pair[cc.pair.length-1]];
+    info.innerHTML=
+      '<div class="fi-x">'+(isTri?'三重交点 ':'交点 ')+names+' · '+(isTri?'triple knot':'intersection')+'</div>'+
+      '<div class="fi-t"><span style="color:'+(isTri?'#ece7db':COL[cc.pair[0]])+'">'+cc.a+'</span>'+
+        '<span class="cx">×</span><span style="color:'+lastc+'">'+cc.b+'</span>'+pairTag(cc)+'</div>'+
+      '<div class="fi-d">'+cc.one+'</div>';
+    // 該当系譜の糸を強調（三重なら三系すべて）
+    highlightThreads(cc.pair);
+  }
+  function blur(){
+    nodeGs.forEach(function(g){ g.classList.remove('on'); });
+    Array.prototype.forEach.call(tbody.children,function(tr){ tr.classList.remove('hot'); });
+    applyFilter(curFilter);
+    info.style.borderLeftColor='var(--line)';
+    info.innerHTML=
+      '<div class="fi-x">交点 / intersection</div>'+
+      '<div class="fi-t">交点にカーソルを重ねると、二系譜が織り出す概念が一行で現れる。</div>'+
+      '<div class="fi-d">たとえば〈藍×朱〉の目——「意味を書かない」という記述の軽さが、意味を負う身体を誰かへ押しつける政治になる、という交差。</div>';
+  }
+
+  // ── 糸の強調（ホバー時） ──────────────
+  function highlightThreads(pairArr){
+    for(var d=0; d<3; d++){
+      var on = pairArr.indexOf(d)>=0;
+      warpByDir[d].forEach(function(l){ l.style.opacity = on?0.72:0.1; });
+      capByDir[d].forEach(function(l){ l.style.opacity = on?0.98:0.16; });
+    }
+  }
+
+  // ── フィルタ ──────────────
+  function applyFilter(g){
+    curFilter=g;
+    for(var d=0; d<3; d++){
+      var on = (g===-1)||(g===d);
+      var base=OPA[d];   // 役割の非対称を下地の不透明度に保つ
+      warpByDir[d].forEach(function(l){ l.style.opacity = on?(g===-1?base:0.72):0.07; });
+      capByDir[d].forEach(function(l){ l.style.opacity = on?(g===-1?0.9:0.98):0.12; });
+    }
+    // 概念ノード：対にその系譜を含むものだけ残す
+    CONCEPTS.forEach(function(cc){
+      var keep = (g===-1) || (cc.pair.indexOf(g)>=0);
+      cc.g.classList.toggle('dim',!keep);
+    });
+  }
+  document.querySelectorAll('#art-filter button').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('#art-filter button').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on');
+      applyFilter(parseInt(b.getAttribute('data-g'),10));
+    });
+  });
+
+  // ── ほつれ糸（残余）──────────────
+  // 布の縁から外へ逃げ、格子に織り込まれずにほつれる糸
+  function drawFray(sx,sy, deg, len, color, label, lx,ly, anchor){
+    var rad=deg*Math.PI/180, ux=Math.cos(rad), uy=Math.sin(rad);
+    var px=-uy, py=ux; // 直交
+    var pts=[], steps=22;
+    for(var i=0;i<=steps;i++){
+      var t=i/steps, dist=t*len;
+      var amp=3.4*t*(1-t)*4 + 2.0;                 // 進むほど揺れる
+      var w=Math.sin(t*Math.PI*3.2)*amp*(0.4+t);
+      pts.push([sx+ux*dist+px*w, sy+uy*dist+py*w]);
+    }
+    var dpath='M'+pts.map(function(p){return p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' L');
+    var ln=el('path',{d:dpath,class:'frayline',stroke:color,'stroke-width':1.7,
+      'stroke-dasharray':'2 4',opacity:0.8});
+    gFray.appendChild(ln);
+    // 端の frizz（ほつれた繊維）
+    var e=pts[pts.length-1];
+    [-24,-6,16,30].forEach(function(fd,i){
+      var fr=(deg+fd)*Math.PI/180, fl=9+ (i%2)*5;
+      var fx2=e[0]+Math.cos(fr)*fl, fy2=e[1]+Math.sin(fr)*fl;
+      gFray.appendChild(el('line',{x1:e[0],y1:e[1],x2:fx2,y2:fy2,class:'frayline',
+        stroke:color,'stroke-width':1.1,opacity:0.55}));
+    });
+    var t=el('text',{x:lx,y:ly,class:'fraylab','text-anchor':anchor||'start'});
+    t.textContent=label; gFray.appendChild(t);
+  }
+  // 右へ：身体の暗黙知
+  drawFray(WX1-2, WY0+150, 18, 74, 'var(--shu)', '身体の暗黙知', WX1+58, WY0+150, 'start');
+  // 右下へ：現場の即興・段取り
+  drawFray(WX1-40, WY1-2, 62, 66, 'var(--residue)', '現場の即興・段取り', WX1+8, WY1+44, 'start');
+  // 下へ：余白／間（ま）
+  drawFray(WX0+250, WY1-2, 108, 60, 'var(--boku)', '余白／間（ま）', WX0+232, WY1+58, 'end');
+  // 左へ：計算に載らぬ手のためらい
+  drawFray(WX0+2, WY0+250, 196, 70, 'var(--residue)', '手のためらい（遅疑）', WX0-58, WY0+252, 'end');
+
+  // 隅ラベル（三系の帰属方位）
+  function corner(x,y,txt,anchor){var t=el('text',{x:x,y:y,class:'cornlab','text-anchor':anchor});t.textContent=txt;gFray.appendChild(t);}
+  corner(WX0, WY0-14, '墨 — 記譜・テキスト・哲学','start');
+  corner(WX1, WY0-14, '藍 — 情報・計算','end');
+  corner((WX0+WX1)/2, WY1+92, '朱 — 建築・物質・政治','middle');
+
+  // ── 表 ──────────────
+  CONCEPTS.forEach(function(cc,i){
+    var tr=document.createElement('tr');
+    var isTri=cc.pair.length>2;
+    var dots=cc.pair.map(function(d,n){return '<span class="gdot" style="background:'+COL[d]+(n?';margin-left:-3px':'')+'"></span>';}).join('');
+    var names=cc.pair.map(function(d){return NAME[d];}).join(' × ');
+    var lastc=COL[cc.pair[cc.pair.length-1]];
+    tr.innerHTML=
+      '<td>'+dots+names+(isTri?'<span class="pairtag" style="color:#ece7db;margin-left:6px">三重</span>':'')+'</td>'+
+      '<td><span style="color:'+(isTri?'#ece7db':COL[cc.pair[0]])+'">'+cc.a+'</span> × <span style="color:'+(isTri?'#ece7db':lastc)+'">'+cc.b+'</span></td>'+
+      '<td class="tdesc">'+cc.one+'</td>';
+    tr.addEventListener('mouseenter',function(){ focus(i); });
+    tr.addEventListener('mouseleave',function(){ blur(); });
+    tbody.appendChild(tr);
+  });
+
+  // ── ゼンパー・パネル（結び目→壁） ──────────────
+  (function(){
+    var s=document.getElementById('art-semper');
+    function sel(t,a){return el(t,a);}
+    // 三本の糸が結ばれる → 展開して壁面に
+    // 結び目（左）
+    var cx=52, cy=66;
+    // 三色の絡み（簡易ブレイド）
+    var braid=[
+      {c:COL[1], d:'M18 30 C 40 44, 40 88, 18 102'},
+      {c:COL[0], d:'M52 20 C 40 52, 64 80, 52 112'},
+      {c:COL[2], d:'M86 30 C 64 44, 64 88, 86 102'}
+    ];
+    braid.forEach(function(b){ s.appendChild(sel('path',{d:b.d,fill:'none',stroke:b.c,'stroke-width':3.2,'stroke-linecap':'round',opacity:.9})); });
+    // 中央の結び目
+    s.appendChild(sel('circle',{cx:52,cy:66,r:7,fill:'none',stroke:'#ece7db','stroke-width':1.6}));
+    s.appendChild(sel('circle',{cx:52,cy:66,r:2.6,fill:'#ece7db'}));
+    var kl=sel('text',{x:52,y:130,'text-anchor':'middle',fill:'#8b857a','font-size':9.5,'font-family':'var(--sans)'});
+    kl.textContent='結び目 Knoten'; s.appendChild(kl);
+
+    // 矢印
+    s.appendChild(sel('path',{d:'M100 66 L128 66',stroke:'#3a3840','stroke-width':1.4}));
+    s.appendChild(sel('path',{d:'M124 62 L130 66 L124 70',fill:'none',stroke:'#3a3840','stroke-width':1.4}));
+
+    // 織られた壁面（右）：三色の帯が編み目に
+    var ox=140, oy=32, ow=74, oh=68, cell=oh/4;
+    s.appendChild(sel('rect',{x:ox,y:oy,width:ow,height:oh,rx:2,fill:'#0d0c10',stroke:'#26252a'}));
+    // 横帯（墨）と縦帯（藍・朱交互）で織る
+    var clip=sel('clipPath',{id:'art-semperclip'}); clip.appendChild(sel('rect',{x:ox,y:oy,width:ow,height:oh,rx:2})); s.appendChild(clip);
+    var wg=sel('g',{'clip-path':'url(#art-semperclip)'});
+    for(var r=0;r<4;r++){ wg.appendChild(sel('rect',{x:ox,y:oy+r*cell+2,width:ow,height:cell-3,fill:COL[0],opacity:.5})); }
+    for(var col=0;col<6;col++){
+      var vx=ox+col*(ow/6)+2, cCol=(col%2? COL[2]:COL[1]);
+      for(var r2=0;r2<4;r2++){
+        // 交互に上下（over-under）
+        if((col+r2)%2===0){
+          wg.appendChild(sel('rect',{x:vx,y:oy+r2*cell+2,width:ow/6-3,height:cell-3,fill:cCol,opacity:.82}));
+        }
+      }
+    }
+    s.appendChild(wg);
+    var wl=sel('text',{x:ox+ow/2,y:130,'text-anchor':'middle',fill:'#8b857a','font-size':9.5,'font-family':'var(--sans)'});
+    wl.textContent='被覆＝壁 Wand / Gewand'; s.appendChild(wl);
+  })();
+
+  // 初期
+  applyFilter(-1);
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<title>RQ1–5 マトリクス｜記述長の保存則</title>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+  --line:#26262a; --panel:#141417; --panel2:#17171b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{line-height:1.7}
+.art-mono{font-family:"SFMono-Regular",Menlo,monospace}
+.art-sans{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+
+/* ---- top bar ---- */
+.art-top{display:flex;justify-content:space-between;align-items:center;
+  padding:14px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;
+  background:rgba(14,14,16,.92);backdrop-filter:blur(6px);z-index:40}
+.art-depth{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--muted)}
+.art-dot{width:9px;height:9px;border-radius:50%;border:1px solid var(--residue);display:inline-block}
+.art-dot.on{background:var(--shu);border-color:var(--shu)}
+.art-up{font-size:12px;color:var(--muted);text-decoration:none;letter-spacing:.08em}
+.art-up:hover{color:var(--ink)}
+
+/* ---- header ---- */
+.art-wrap{max-width:1180px;margin:0 auto;padding:34px 22px 90px}
+.art-kicker{font-size:11px;letter-spacing:.34em;color:var(--ai);
+  font-family:-apple-system,sans-serif;text-transform:uppercase;margin-bottom:12px}
+h1{font-size:clamp(26px,4.2vw,42px);margin:0 0 10px;font-weight:600;letter-spacing:.02em}
+.art-lede{color:var(--muted);max-width:64ch;font-size:15px;margin:0 0 8px}
+.art-formula{font-size:13px;color:var(--boku);margin-top:14px}
+.art-formula b{color:var(--ai);font-weight:400}
+.art-formula .r{color:var(--shu)}
+
+/* ---- legend ---- */
+.art-legend{display:flex;flex-wrap:wrap;gap:16px;margin:22px 0 6px;font-size:11.5px;
+  font-family:-apple-system,sans-serif;color:var(--muted)}
+.art-legend span{display:inline-flex;align-items:center;gap:7px}
+.art-sw{width:22px;height:0;border-top-width:2px;border-top-style:solid;display:inline-block}
+.art-sw.solid-ai{border-color:var(--ai)}
+.art-sw.solid-shu{border-color:var(--shu)}
+.art-sw.dash{border-color:var(--residue);border-top-style:dashed}
+
+/* ---- matrix ---- */
+.art-scroll{overflow-x:auto;margin-top:20px;border:1px solid var(--line);border-radius:4px;
+  background:var(--panel)}
+table.art-matrix{border-collapse:collapse;width:100%;min-width:840px;table-layout:fixed}
+.art-matrix col.rqcol{width:150px}
+.art-matrix th,.art-matrix td{border:1px solid var(--line);vertical-align:top;padding:0}
+.art-matrix thead th{background:var(--panel2);padding:12px 14px;text-align:left;
+  font-family:-apple-system,sans-serif;font-weight:600;font-size:12px;letter-spacing:.06em;
+  color:var(--ink);position:relative}
+.art-matrix thead th small{display:block;color:var(--muted);font-weight:400;font-size:10.5px;
+  letter-spacing:.02em;margin-top:3px}
+.art-matrix thead th.corner{background:var(--bg)}
+
+/* row header cell */
+.art-rqhead{padding:14px 12px;background:var(--panel2);cursor:pointer;transition:background .18s}
+.art-rqhead:hover{background:#1c1c21}
+.art-rqhead .rid{font-family:"SFMono-Regular",Menlo,monospace;font-size:11px;letter-spacing:.05em}
+.art-rqhead .rtitle{font-size:13.5px;margin-top:4px;line-height:1.45}
+.art-rqhead .rtag{font-family:-apple-system,sans-serif;font-size:9.5px;letter-spacing:.14em;
+  text-transform:uppercase;margin-top:8px;color:var(--muted)}
+
+/* lineage color coding on row head left border */
+tr.art-ai .art-rqhead{border-left:3px solid var(--ai)}
+tr.art-ai .rid{color:var(--ai)}
+tr.art-shu .art-rqhead{border-left:3px solid var(--shu)}
+tr.art-shu .rid{color:var(--shu)}
+
+/* data cells */
+.art-cell{padding:12px 13px;cursor:pointer;position:relative;transition:background .16s,box-shadow .16s;
+  font-size:12px;color:var(--muted);min-height:74px}
+.art-cell .cpreview{display:block;line-height:1.55}
+.art-cell:hover{background:#1a1a1f;color:var(--ink)}
+.art-cell:focus{outline:none}
+.art-cell.sel{background:#1e1e24;box-shadow:inset 0 0 0 2px var(--ai)}
+tr.art-shu .art-cell.sel{box-shadow:inset 0 0 0 2px var(--shu)}
+.art-cell .plus{position:absolute;top:8px;right:9px;font-family:"SFMono-Regular",Menlo,monospace;
+  font-size:12px;color:var(--residue);opacity:0;transition:opacity .16s}
+.art-cell:hover .plus{opacity:1}
+
+/* the "hard-to-measure" territory: RQ3/RQ4 phenomenology+politics columns */
+.art-cell.art-uncount{background:
+  repeating-linear-gradient(135deg,transparent 0 9px,rgba(107,102,96,.10) 9px 10px);
+  border-color:var(--residue) !important}
+.art-cell.art-uncount .cpreview{color:var(--boku)}
+.art-cell.art-uncount:hover{background:
+  repeating-linear-gradient(135deg,rgba(217,90,60,.05) 0 9px,rgba(217,90,60,.14) 9px 10px)}
+.art-cell.art-void{background:transparent;cursor:default}
+.art-cell.art-void .cpreview{color:var(--residue);font-style:italic;font-size:11px}
+.art-cell.art-void:hover{background:transparent;color:var(--residue)}
+.art-cell.art-void .plus{display:none}
+
+/* residue marker glyph in uncount cells */
+.art-cell.art-uncount::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:2px;
+  background:linear-gradient(90deg,var(--shu),transparent);opacity:.4}
+
+/* ---- reading pane ---- */
+.art-reader{margin-top:26px;border:1px solid var(--line);border-radius:4px;background:var(--panel);
+  min-height:150px;overflow:hidden;transition:border-color .2s}
+.art-reader.ai{border-top:3px solid var(--ai)}
+.art-reader.shu{border-top:3px solid var(--shu)}
+.art-rhead{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:baseline;
+  padding:16px 20px 12px;border-bottom:1px solid var(--line)}
+.art-rhead .rq{font-family:"SFMono-Regular",Menlo,monospace;font-size:12px;letter-spacing:.05em}
+.art-rhead .rq.ai{color:var(--ai)} .art-rhead .rq.shu{color:var(--shu)}
+.art-rhead .col{font-family:-apple-system,sans-serif;font-size:11px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--muted)}
+.art-rhead .rqt{font-size:15px;color:var(--ink)}
+.art-rbody{padding:18px 20px 22px;font-size:14.5px;color:var(--ink);max-width:74ch}
+.art-rbody .note{margin-top:14px;font-size:12px;color:var(--muted);
+  border-left:2px solid var(--line);padding-left:12px}
+.art-rbody .residue-tag{display:inline-block;margin-top:16px;font-family:-apple-system,sans-serif;
+  font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--shu)}
+.art-rempty{padding:34px 20px;color:var(--residue);font-size:13px;font-style:italic}
+
+/* ---- residue schematic (SVG) ---- */
+.art-schema{margin-top:52px;padding-top:8px}
+.art-schema h2{font-size:16px;font-weight:600;letter-spacing:.04em;margin:0 0 4px}
+.art-schema p{color:var(--muted);font-size:13px;max-width:66ch;margin:0 0 18px}
+.art-svgwrap{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:8px}
+
+.art-foot{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:11.5px;font-family:-apple-system,sans-serif;line-height:1.9}
+.art-foot b{color:var(--boku);font-weight:400}
+</style>
+
+<div class="art-top">
+  <div class="art-depth art-sans">
+    <span>層</span>
+    <span class="art-dot"></span><span class="art-dot"></span>
+    <span class="art-dot on"></span><span class="art-dot"></span><span class="art-dot"></span>
+    <span style="margin-left:6px">2 ／ 記譜と計量の界面</span>
+  </div>
+  <a class="art-up art-sans" href="../index.html">▲ 浮上</a>
+</div>
+
+<div class="art-wrap">
+  <div class="art-kicker">Research Programme · RQ1–5</div>
+  <h1>RQ1–5 マトリクス</h1>
+  <p class="art-lede">記述長の保存則を、五つの研究課題へ展開する。各課題は〈問い／方法／空白／難所／出口〉の五軸で読む。
+  セルを選ぶと右下の読み枠に本文が開く。</p>
+  <p class="art-formula art-mono">L(M) <b>schema</b> ＋ <span class="r">L(D|M) residue</span> ＝ const —— 圧縮は残余を消さず、担い手を移すだけ。</p>
+  <p class="art-formula art-mono" style="font-size:11.5px;color:var(--muted);margin-top:6px">const は公理でなく仮説。残余がどの担い手（機械・身体・制度）にも現れず消失するとき、保存則は破れる——だからRFI等の代理指標は、保存を確かめると同時に反証しうる検証点として置く。</p>
+
+  <div class="art-legend">
+    <span><i class="art-sw solid-ai"></i>藍：残余が機械側（形式・再符号化）に留まる領分</span>
+    <span><i class="art-sw solid-shu"></i>朱：残余が身体・制度へ移り計量を拒む領分</span>
+    <span><i class="art-sw dash"></i>残余：どの行にもある——破線・かすれ・余白で確保</span>
+  </div>
+
+  <div class="art-scroll">
+    <table class="art-matrix">
+      <colgroup>
+        <col class="rqcol"><col><col><col><col><col>
+      </colgroup>
+      <thead>
+        <tr>
+          <th class="corner"><span class="art-sans" style="font-size:10px;letter-spacing:.14em;color:var(--muted)">RQ ＼ 軸</span></th>
+          <th>問い<small>何を問うか</small></th>
+          <th>方法<small>どう測るか</small></th>
+          <th>空白<small>交差点の未踏</small></th>
+          <th>難所<small>崩れやすい前提</small></th>
+          <th>出口<small>投稿先・場</small></th>
+        </tr>
+      </thead>
+      <tbody id="art-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="art-reader" id="art-reader">
+    <div class="art-rempty" id="art-rempty">セルを選ぶと、ここに本文が開く。——朱の網掛けのセルは、計量に回収されない領分。破線と余白は、残余の不在ではなく、身体・制度へ移された残余の在処を示す。</div>
+    <div id="art-rcontent" style="display:none">
+      <div class="art-rhead">
+        <span class="rq" id="art-r-rq"></span>
+        <span class="rqt" id="art-r-rqt"></span>
+        <span class="col" id="art-r-col"></span>
+      </div>
+      <div class="art-rbody">
+        <div id="art-r-body"></div>
+        <div class="note" id="art-r-note"></div>
+        <span class="residue-tag" id="art-r-res"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="art-schema">
+    <h2>残余は消えず、担い手を移す</h2>
+    <p>各RQの記述長 L は一定（const）——柱の高さはどれも等しい。違うのは、どこまでをスキーマ L(M) が担い、
+    残りの残余 L(D|M) がどの担い手へ移るか。柱の上端から出る矢印が、その移送先を指す。
+    藍は残余が機械側（形式・再符号化）に留まる領分、朱は残余が身体・制度へ移り計量を拒む領分。
+    朱の柱には目盛りも数値も与えない——測れなさを 0.28 と測れば、それ自体が自己論駁になるからだ。
+    柱が短いのではない。どの柱も同じ高さで、担い手だけが違う。</p>
+    <div class="art-svgwrap">
+      <svg id="art-svg" viewBox="0 0 900 340" width="100%" preserveAspectRatio="xMidYMid meet" role="img"
+        aria-label="RQ別の記述長の分割図。柱はすべて同じ高さ(const)で、スキーマが担う下部と担い手へ移る残余の上部に分かれる。朱の柱は数値を持たず、かすれと破線で目盛りを拒む。"></svg>
+    </div>
+  </div>
+
+  <div class="art-foot art-sans">
+    <b>三系譜</b>：藍＝情報・計算（JSON／MDL／計算可能性）｜墨＝記譜・テキスト・哲学（グッドマン記譜論／OHCOテーゼ）｜朱＝建築・物質・政治（IFC/BIM／ピコン物質性の政治／身体と暗黙知）。<br>
+    藍と朱は〈達成／未達〉の別ではない。どの行にも残余は残り、二色は残余の担い手が機械側（再符号化しうる）か身体・制度側（計量を拒む）かを分けるだけだ。「測れる＝到達」という前提そのものを、ここで一段引いて疑う。<br>
+    〈空白〉〈難所〉と名づけ、朱のセルを「計量に回収されない領分」とタグ付けすること自体が、不可測をなお一つの境界付きカテゴリとして分類している——この拒否もまたスキーマの内にある。その自己言及ごと引き受けたうえで、余白を余白のまま残す。<br>
+    典拠：中心の問い＝記述長の保存則（L(M)／L(D|M)、T1圧縮とデコーダ／T2保存則／T3配分の政治）。
+  </div>
+</div>
+
+<script>
+/* ---- data: 5 RQ × 5 columns ---- */
+const RQ = [
+  {id:"RQ1", tag:"理論 × 計測", lin:"ai", title:"記譜密度は操作化できるか",
+   cells:{
+    "問い":{p:"グッドマンの〈充満／分節〉を、測定可能な指標へ翻訳できるか。",
+      b:"記号系の稠密性——意味を担う微差がどれだけ密に詰まっているか——を、質的な記譜論の語彙から、可逆圧縮率や摂動応答という定量指標へ写せるか。同一プロジェクトの表現形式間で「記譜密度」を比較する尺度を立てる。",
+      note:"担い手：スケッチ→実施図→IFC→g-code と稠密化するほど、L(M)が増え残余が減る、という仮説の検証点。"},
+    "方法":{p:"同一PJのスケッチ／実施図／IFC／g-codeを集め、可逆圧縮率＋摂動実験。",
+      b:"一つのプロジェクトを複数の表現形式で採取し、(1)可逆圧縮率で記述の冗長性を、(2)微小摂動を与えて出力がどれだけ変わるかで「意味担持的微差の密度」を測る。摂動に敏感な系ほど分節的・稠密。",
+      note:"圧縮率だけでは意味を捉えないため、摂動実験を対にして〈意味を担う差〉を切り出す。"},
+    "空白":{p:"グッドマン研究は質的、情報理論は意味を扱わない——その交差点が空白。",
+      b:"記譜論は充満・分節を哲学的に精緻化するが数値化しない。情報理論はビットを数えるが意味には踏み込まない。両者の交差点、すなわち〈意味を持った差の密度を測る〉指標は、まだ誰も埋めていない。",
+      note:"この空白を橋渡しすることが RQ1 の寄与。"},
+    "難所":{p:"「意味担持的」を摂動でどう切り分けるか——恣意性の残る操作定義。",
+      b:"どの摂動が意味を変え、どれが単なるノイズかの境界は分析者の判断に依存する。摂動空間の設計そのものにスキーマが混入し、測っているのは対象の密度か観測者の枠かが曖昧になる。",
+      note:"操作定義の恣意性は「小さな残余」ではなくRQ1の中心的難所：圧縮率・摂動が対象の密度でなく分析者のスキーマを測ってしまう循環を、正面から引き受けねばならない。"},
+    "出口":{p:"Leonardo ／ Design Studies。",
+      b:"芸術と科学の交差（Leonardo）、あるいはデザイン研究の理論誌（Design Studies）。質的記譜論と定量計測を架橋する性格上、学際誌が受け皿になる。",
+      note:""}
+   }},
+  {id:"RQ2", tag:"実証", lin:"ai", title:"L(D|M) は実測できるか",
+   cells:{
+    "問い":{p:"表現形式が現場で補われる情報量を、どれだけ変えるか。",
+      b:"2D図面か、BIMのLOD別か——モデルの記述水準が変わると、施工現場で人間が補完しなければならない残余 L(D|M) はどう増減するか。保存則の中心量を、実データで初めて数値化する試み。",
+      note:"担い手：モデルに書かれなかった分は、現場の判断・問い合わせとして顕在化する。"},
+    "方法":{p:"RFI・現場指示・手戻りを「残余が顕在化したイベント」として符号化し案件横断比較。",
+      b:"RFI（情報要求書）、現場指示、手戻りの各記録を、モデルに欠けた情報が身体側で補われた痕跡と見なして符号化。表現形式の異なる案件を横断比較し、L(D|M)の代理指標として集計する。",
+      note:"残余は直接見えない。イベントの頻度・種別を代理変数として計る。"},
+    "空白":{p:"残余を「消えた」とみなす通説——保存則の視点での再符号化が未踏。",
+      b:"従来は情報が「失われる／不足する」と語られてきたが、保存則の枠では失われず身体へ移る。RFIログを〈欠損〉でなく〈移動した残余の記録〉として読み直す視点は、まだ体系化されていない。",
+      note:""},
+    "難所":{p:"案件差（規模・発注方式・関係者)の交絡——残余だけを取り出せるか。",
+      b:"手戻りやRFIの多寡は、モデル記述水準以外にも、案件規模・発注方式・関係者の習熟に強く左右される。表現形式の効果だけを分離するには統制が要り、観察研究では交絡が残る。",
+      note:"交絡の除去しきれなさ自体が、RQ5の対照実験を要請する。"},
+    "出口":{p:"Automation in Construction ／ 日本建築学会。",
+      b:"施工情報化の実証誌（Automation in Construction）、あるいは国内の建築学会。現場データに基づく定量研究として通りやすい。",
+      note:""}
+   }},
+  {id:"RQ3", tag:"設計 × 実装 · 現象学", lin:"shu", title:"過少指定の設計論（空白）",
+   cells:{
+    "問い":{p:"L(D|M) を意図的に残す設計は、全指定系に対し何を得るか。",
+      b:"素材の実測に応答して経路を遅延確定し、判断点を人間に返す——残余をあえて残すファブリケーション。すべてを事前指定する系（BIM→CNC）に対して、この過少指定は何を可能にし、何を手放すのか。",
+      note:"担い手：残された空白は、制作者の身体と暗黙知が引き受ける。"},
+    "方法":{p:"研究実装（籠目系）＋比較制作。素材応答的な経路生成を組む。",
+      b:"籠目系のような、素材の個体差に応答して経路が定まる題材を選び、遅延確定するファブリケーション系を実装。全指定版と過少指定版を並べて制作し、成果物・過程・判断の質を比較する。",
+      note:"藤村の超線型プロセス、身体と暗黙知の系譜に接続。"},
+    "空白":{p:"—— 現象学の領分。ここは指標で埋めない。",
+      b:"", note:"", void:true},
+    "難所":{p:"制作の質を、計量に潰さず記述する——現象学的困難。",
+      b:"過少指定の「得たもの」は、多くが制作者の体験・手応え・判断の厚みにあり、数値へ還元した瞬間に取り落とされる。方法の客観性と現象の一人称性が衝突する。ここでは測定の失敗こそが対象を保つ。",
+      note:"", uncount:true, res:"計量に回収されない領分"},
+    "出口":{p:"ACADIA ／ CAADRIA ／ IJAC。",
+      b:"計算的デザインと制作を扱う会議・誌（ACADIA／CAADRIA／IJAC）。研究実装を伴う設計論として発表できる。",
+      note:""}
+   }},
+  {id:"RQ4", tag:"制度 · STS · 政治", lin:"shu", title:"スキーマの政治",
+   cells:{
+    "問い":{p:"「壁とは何か」「何が必須か」は、どの主体の声で確定したか。",
+      b:"IFCの策定と日本のBIM義務化の過程で、スキーマの分類・必須項目は誰の利害で決まったか。Psetという非公式回路は、標準に載らない要求を何として吸収するのか。スキーマは中立でなく政治的沈殿物である、という主張の検証。",
+      note:"担い手：スキーマに書かれなかった声は、Pset・運用・現場慣行へ移される。"},
+    "方法":{p:"標準化研究——議事・パブコメの言説分析、関係者インタビュー。",
+      b:"標準化の議事録・パブリックコメントを言説分析し、どの語彙が採択・棄却されたかを追う。関係者への聞き取りで、公式記録に残らない交渉を補う。定量でなく、声の配分の質的再構成。",
+      note:"ピコンの物質性の政治、IFC/LBDの系譜に接続。"},
+    "空白":{p:"—— 政治の領分。ここは指標で埋めない。",
+      b:"", note:"", void:true},
+    "難所":{p:"「誰の声か」を、数えずに帰属する——政治的記述の困難。",
+      b:"配分の政治（T3）は頻度統計に潰すと消える。誰の利害がスキーマに沈殿したかは、力関係・非公式回路・沈黙をも読む解釈作業であり、計量化はむしろ政治性を漂白してしまう。測らないことで政治を保つ。",
+      note:"", uncount:true, res:"計量に回収されない領分"},
+    "出口":{p:"Design Issues ／ STS系。",
+      b:"デザインの政治・思想を扱う誌（Design Issues）や科学技術社会論（STS）系。標準の権力分析として位置づく。",
+      note:""}
+   }},
+  {id:"RQ5", tag:"形式 × 実装 · 対照", lin:"ai", title:"対照実験／多階層建物モデル",
+   cells:{
+    "問い":{p:"重複階層への人文情報学の解を、建築モデルへ移すと何が変わるか。",
+      b:"OHCOテーゼの重複階層問題に人文情報学が用意した解（GODDAG・スタンドオフ）を、リンクトビルディングデータ（LBD）へ移植する。表現力・クエリ複雑性・更新整合性が、既存スキーマに対しどう変わるかを対照的に測る。",
+      note:"担い手：単一階層に潰せない構造の残余を、どの形式が引き受けられるか。"},
+    "方法":{p:"形式間の対照実験——同一モデルを複数形式で構築し指標比較。",
+      b:"同じ建物情報を、標準IFC／GODDAG型／スタンドオフ型で構築し、表現力・クエリ複雑性・更新整合性を統制条件下で比較する。RQ2で交絡していた変数を、形式そのものへ絞り込む対照実験。",
+      note:"HoTTによる部材分類、アテンションとして建築を読む主題にも接続。"},
+    "空白":{p:"人文情報学の重複階層解が、建築データへ未移植。",
+      b:"GODDAGやスタンドオフは文献学で成熟したが、建築のセマンティックモデルへはほとんど持ち込まれていない。テキストの重複階層と部材の多重所属の同型性を突く交差点が空白。",
+      note:""},
+    "難所":{p:"表現力と更新整合性のトレードオフ——単一最適解はない。",
+      b:"重複階層を許すほど表現力は上がるが、クエリと更新の整合維持は難しくなる。三指標は同時最大化できず、対照実験は「勝者」でなくトレードオフ曲線を描くことになる。評価軸の重みづけ自体が残る問い。",
+      note:"最適点の選択は工学でなく価値判断——ここに小さな残余。"},
+    "出口":{p:"Automation in Construction ／ LDAC ／ Semantic Web Journal。",
+      b:"施工情報化誌、Linked Data in Architecture and Construction（LDAC）、Semantic Web Journal。形式・実装研究として最も学術的な受け皿。",
+      note:""}
+   }}
+];
+const COLS = ["問い","方法","空白","難所","出口"];
+
+/* ---- build table ---- */
+const tb = document.getElementById('art-tbody');
+RQ.forEach(rq=>{
+  const tr = document.createElement('tr');
+  tr.className = 'art-'+rq.lin;
+  const th = document.createElement('td');
+  th.className='art-rqhead';
+  th.innerHTML = `<div class="rid">${rq.id}</div><div class="rtitle">${rq.title}</div><div class="rtag">${rq.tag}</div>`;
+  th.onclick = ()=>openCell(rq.id,"問い");
+  tr.appendChild(th);
+  COLS.forEach(col=>{
+    const c = rq.cells[col];
+    const td = document.createElement('td');
+    let cls='art-cell';
+    if(c.void) cls+=' art-void';
+    else if(c.uncount) cls+=' art-uncount';
+    td.className=cls;
+    td.setAttribute('tabindex', c.void?'-1':'0');
+    td.dataset.rq=rq.id; td.dataset.col=col;
+    td.innerHTML = `<span class="cpreview">${c.p}</span>`+(c.void?'':'<span class="plus">＋</span>');
+    if(!c.void){
+      td.onclick = ()=>openCell(rq.id,col);
+      td.onkeydown = (e)=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();openCell(rq.id,col);} };
+    }
+    tr.appendChild(td);
+  });
+  tb.appendChild(tr);
+});
+
+/* ---- reading pane ---- */
+const reader=document.getElementById('art-reader');
+const empty=document.getElementById('art-rempty');
+const content=document.getElementById('art-rcontent');
+function openCell(rqid,col){
+  document.querySelectorAll('.art-cell.sel').forEach(e=>e.classList.remove('sel'));
+  const td=document.querySelector(`.art-cell[data-rq="${rqid}"][data-col="${col}"]`);
+  if(td) td.classList.add('sel');
+  const rq=RQ.find(r=>r.id===rqid);
+  const c=rq.cells[col];
+  empty.style.display='none'; content.style.display='block';
+  reader.className='art-reader '+rq.lin;
+  const rqEl=document.getElementById('art-r-rq');
+  rqEl.textContent=rq.id; rqEl.className='rq '+rq.lin;
+  document.getElementById('art-r-rqt').textContent=rq.title;
+  document.getElementById('art-r-col').textContent=col;
+  document.getElementById('art-r-body').textContent = c.b && c.b.length ? c.b : c.p;
+  const noteEl=document.getElementById('art-r-note');
+  if(c.note){ noteEl.style.display='block'; noteEl.textContent=c.note; }
+  else noteEl.style.display='none';
+  const resEl=document.getElementById('art-r-res');
+  if(c.res){ resEl.style.display='inline-block'; resEl.textContent='◤ '+c.res; }
+  else resEl.style.display='none';
+  reader.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ---- residue allocation (SVG) ----
+   Conservation made visible: every column has the SAME height = const.
+   What differs is the split (how much schema L(M) captures) and, above all,
+   WHO carries the residue L(D|M). The shu columns are given no numeric scale:
+   to measure the unmeasurable as 0.28 would refute the very claim. Their
+   residue dissolves upward (gradient + dashed) and refuses the grid.
+   Every column — indigo included — shows its residue, and an arrow names
+   where that residue is moved. Short is never inferior; only the carrier differs. */
+(function(){
+  const svg=document.getElementById('art-svg');
+  const NS='http://www.w3.org/2000/svg';
+  function el(n,a){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e;}
+  function txt(a,s){const t=el('text',a);t.textContent=s;svg.appendChild(t);return t;}
+
+  const INK='#ece7db',MUT='#8b857a',BOKU='#cfc8b8',RES='#6b6660',AI='#6f9fd8',SHU='#d95a3c';
+  const MONO='SFMono-Regular,Menlo,monospace',SANS='-apple-system,sans-serif';
+  // For ai rows, `schema` = share captured by L(M); residue is the rest (still re-encodable, machine side).
+  // For shu rows, NO schema value is given — the split is indeterminate and the residue refuses the scale.
+  const data=[
+    {id:"RQ1",lin:"ai",lab:"記譜密度",schema:.70,carrier:"稠密化＝機械側へ"},
+    {id:"RQ2",lin:"ai",lab:"残余の実測",schema:.56,carrier:"RFIとして身体側へ"},
+    {id:"RQ3",lin:"shu",lab:"空白（現象学）",carrier:"身体・暗黙知へ"},
+    {id:"RQ4",lin:"shu",lab:"政治",carrier:"制度・非公式回路へ"},
+    {id:"RQ5",lin:"ai",lab:"対照実験",schema:.62,carrier:"別形式が引き受ける"}
+  ];
+  const W=900,H=340,padL=112,padR=36,padT=54,padB=66;
+  const bw=(W-padL-padR)/data.length, bar=58;
+  const y0=padT, y1=H-padB, span=y1-y0;
+
+  // defs
+  const defs=el('defs',{});
+  const hAi=el('pattern',{id:'hatchAi',width:7,height:7,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'});
+  hAi.appendChild(el('line',{x1:0,y1:0,x2:0,y2:7,stroke:RES,'stroke-width':1,opacity:.5}));defs.appendChild(hAi);
+  const hSh=el('pattern',{id:'hatchShu',width:9,height:9,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'});
+  hSh.appendChild(el('line',{x1:0,y1:0,x2:0,y2:9,stroke:SHU,'stroke-width':1,opacity:.22}));defs.appendChild(hSh);
+  const grd=el('linearGradient',{id:'gradShu',x1:0,y1:1,x2:0,y2:0});
+  grd.appendChild(el('stop',{offset:0,'stop-color':SHU,'stop-opacity':.30}));
+  grd.appendChild(el('stop',{offset:.6,'stop-color':SHU,'stop-opacity':.12}));
+  grd.appendChild(el('stop',{offset:1,'stop-color':SHU,'stop-opacity':0}));defs.appendChild(grd);
+  svg.appendChild(defs);
+
+  // left bracket: the conserved total (const)
+  svg.appendChild(el('line',{x1:padL-26,y1:y0,x2:padL-26,y2:y1,stroke:MUT,'stroke-width':1}));
+  svg.appendChild(el('line',{x1:padL-26,y1:y0,x2:padL-20,y2:y0,stroke:MUT,'stroke-width':1}));
+  svg.appendChild(el('line',{x1:padL-26,y1:y1,x2:padL-20,y2:y1,stroke:MUT,'stroke-width':1}));
+  txt({x:padL-32,y:y0+3,'text-anchor':'end',fill:BOKU,'font-size':10,'font-family':MONO},'L(D|M)');
+  txt({x:padL-32,y:y0+16,'text-anchor':'end',fill:MUT,'font-size':9.5,'font-family':SANS},'残余→担い手');
+  txt({x:padL-32,y:y1-4,'text-anchor':'end',fill:AI,'font-size':10,'font-family':MONO},'L(M)');
+  txt({x:padL-32,y:y1+10,'text-anchor':'end',fill:MUT,'font-size':9.5,'font-family':SANS},'スキーマ');
+
+  data.forEach((d,i)=>{
+    const cx=padL+bw*i+bw/2, x=cx-bar/2;
+    const col= d.lin==='ai'?AI:SHU;
+    // carrier arrow — residue exits the column upward, to its carrier
+    svg.appendChild(el('line',{x1:cx,y1:y0-6,x2:cx,y2:y0-22,stroke:col,'stroke-width':1,opacity:.7}));
+    svg.appendChild(el('path',{d:`M${cx-4},${y0-19} L${cx},${y0-26} L${cx+4},${y0-19} Z`,fill:col,opacity:.8}));
+    txt({x:cx,y:y0-31,'text-anchor':'middle',fill:col,'font-size':9,'font-family':SANS},'→ '+d.carrier);
+
+    if(d.lin==='ai'){
+      const schemaH=d.schema*span, resH=span-schemaH;
+      // residue band (bounded, hatched, dashed) — present, but re-encodable / contained
+      svg.appendChild(el('rect',{x:x,y:y0,width:bar,height:resH,fill:'url(#hatchAi)',
+        stroke:RES,'stroke-width':1,'stroke-dasharray':'3 3',opacity:.9}));
+      // schema band (solid)
+      svg.appendChild(el('rect',{x:x,y:y1-schemaH,width:bar,height:schemaH,fill:col,opacity:.85,rx:1}));
+      svg.appendChild(el('line',{x1:x,y1:y1-schemaH,x2:x+bar,y2:y1-schemaH,stroke:col,'stroke-width':1.4,opacity:.7}));
+      if(resH>20) txt({x:cx,y:y0+resH/2+3,'text-anchor':'middle',fill:BOKU,'font-size':9.5,'font-family':SANS},'残余');
+      txt({x:cx,y:y1-schemaH/2+3,'text-anchor':'middle',fill:'#0e0e10','font-size':9.5,'font-family':MONO},'L(M)');
+    } else {
+      // shu: full-height residue, dissolving upward; no schema line, no number — refuses the scale
+      svg.appendChild(el('rect',{x:x,y:y0,width:bar,height:span,fill:'url(#gradShu)'}));
+      svg.appendChild(el('rect',{x:x,y:y0,width:bar,height:span,fill:'url(#hatchShu)'}));
+      // dashed sides only (no crisp box, no top/bottom rule) — no measurable extent
+      svg.appendChild(el('line',{x1:x,y1:y0+span*.16,x2:x,y2:y1,stroke:SHU,'stroke-width':1,'stroke-dasharray':'2 5',opacity:.5}));
+      svg.appendChild(el('line',{x1:x+bar,y1:y0+span*.16,x2:x+bar,y2:y1,stroke:SHU,'stroke-width':1,'stroke-dasharray':'2 5',opacity:.5}));
+      txt({x:cx,y:y0+span*.52,'text-anchor':'middle',fill:SHU,'font-size':10,'font-family':SANS},'残余');
+      txt({x:cx,y:y0+span*.52+15,'text-anchor':'middle',fill:MUT,'font-size':8.5,'font-family':SANS},'目盛りを拒む');
+    }
+    // id + label
+    txt({x:cx,y:y1+20,'text-anchor':'middle',fill:INK,'font-size':12,'font-family':MONO},d.id);
+    txt({x:cx,y:y1+36,'text-anchor':'middle',fill:MUT,'font-size':10,'font-family':SANS},d.lab);
+  });
+  // baseline
+  svg.appendChild(el('line',{x1:padL-26,y1:y1,x2:W-padR,y2:y1,stroke:MUT,'stroke-width':1.2}));
+})();
+</script>
+
+</body>
+</html>

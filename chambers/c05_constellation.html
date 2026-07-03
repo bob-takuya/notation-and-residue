@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<title>メタテーマ星座 — c05</title>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+}
+*{box-sizing:border-box}
+#art-root{
+  background:radial-gradient(120% 90% at 50% 0%,#15151a 0%,var(--bg) 60%,#090909 100%);
+  color:var(--ink); min-height:100vh;
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  -webkit-font-smoothing:antialiased; margin:0; padding:0;
+  overflow-x:hidden;
+}
+.art-mono{font-family:"SFMono-Regular",Menlo,monospace}
+.art-sans{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+
+/* ---- top bar : depth indicator + 浮上 ---- */
+.art-topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 20px 8px; max-width:1100px; margin:0 auto;
+}
+.art-depth{display:flex; align-items:center; gap:9px; font-size:11px; letter-spacing:.06em; color:var(--muted)}
+.art-depth .art-seg{display:flex; gap:5px}
+.art-depth i{
+  width:20px; height:3px; background:#2a2a2e; border-radius:2px; display:block;
+}
+.art-depth i.on{background:var(--ai); box-shadow:0 0 6px var(--ai)}
+.art-up{
+  color:var(--muted); text-decoration:none; font-size:12px; letter-spacing:.08em;
+  border:1px solid #2a2a2e; padding:4px 11px; border-radius:14px; transition:.25s;
+}
+.art-up:hover{color:var(--ink); border-color:var(--boku)}
+
+/* ---- header ---- */
+.art-head{max-width:1100px; margin:0 auto; padding:6px 24px 4px}
+.art-kicker{font-size:11px; letter-spacing:.34em; color:var(--muted); text-transform:uppercase}
+.art-head h1{
+  font-weight:600; font-size:clamp(22px,3.4vw,32px); margin:.28em 0 .18em; letter-spacing:.03em;
+}
+.art-lead{font-size:14px; line-height:1.9; color:#c8c2b4; max-width:760px; margin:0}
+.art-lead b{color:var(--ink); font-weight:600}
+
+/* ---- stage ---- */
+.art-stage-wrap{max-width:1100px; margin:10px auto 0; padding:0 16px}
+.art-stage{
+  position:relative; width:100%; border:1px solid #1d1d21; border-radius:10px;
+  background:linear-gradient(180deg,#0c0c10 0%,#0a0a0d 100%); overflow:hidden;
+}
+#art-sky{position:absolute; inset:0; width:100%; height:100%; display:block}
+#art-svg{position:relative; width:100%; height:auto; display:block; touch-action:manipulation}
+
+/* svg elements */
+.art-edge{stroke:var(--boku); stroke-opacity:.20; stroke-width:1; fill:none; transition:.25s}
+.art-edge.back{stroke:var(--boku); stroke-opacity:.40; stroke-width:1.6}
+.art-thread{stroke:var(--boku); stroke-opacity:.08; stroke-width:.8; fill:none; stroke-dasharray:2 4}
+.art-edge.lit{stroke-opacity:.85; stroke-width:2}
+.art-suspect{stroke:var(--residue); stroke-width:1.3; fill:none; stroke-dasharray:5 6; stroke-opacity:.55; cursor:help; transition:.25s}
+.art-suspect:hover{stroke:var(--shu); stroke-opacity:.9}
+.art-suspect-hit{stroke:transparent; stroke-width:16; fill:none; cursor:help}
+.art-ghost{stroke:var(--boku); stroke-opacity:.05; stroke-width:.6; fill:none}
+.art-edge-hit{stroke:transparent; stroke-width:14; fill:none; cursor:help}
+
+.art-node{cursor:pointer}
+.art-node .halo{opacity:.0; transition:.3s}
+.art-node .core{transition:.2s}
+.art-node.dim{opacity:.28}
+.art-node:hover .halo,.art-node.act .halo{opacity:.55}
+.art-star-tw{animation:art-tw 4s ease-in-out infinite}
+@keyframes art-tw{0%,100%{opacity:.55}50%{opacity:1}}
+
+.art-label{
+  font-family:-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;
+  font-size:12.5px; fill:var(--ink); pointer-events:none; letter-spacing:.02em;
+}
+.art-label .code{fill:var(--muted); font-family:"SFMono-Regular",Menlo,monospace; font-size:10.5px}
+.art-node.dim + .art-label{opacity:.35}
+
+/* tooltip */
+#art-tip{
+  position:absolute; pointer-events:none; z-index:20; max-width:290px;
+  background:rgba(14,14,16,.94); border:1px solid #33333a; border-radius:8px;
+  padding:11px 13px 12px; opacity:0; transform:translateY(4px); transition:.16s;
+  box-shadow:0 8px 30px rgba(0,0,0,.55); backdrop-filter:blur(3px);
+}
+#art-tip.on{opacity:1; transform:translateY(0)}
+#art-tip .tt-code{font-family:"SFMono-Regular",Menlo,monospace; font-size:10px; letter-spacing:.14em; color:var(--muted)}
+#art-tip .tt-name{font-size:14px; font-weight:600; margin:2px 0 3px; color:var(--ink)}
+#art-tip .tt-sub{font-size:11px; color:var(--muted); margin-bottom:7px}
+#art-tip .tt-one{font-size:12.5px; line-height:1.75; color:#d6d0c2; margin:0 0 9px}
+#art-tip .tt-meta{display:flex; flex-wrap:wrap; gap:5px}
+#art-tip .chip{
+  font-family:"SFMono-Regular",Menlo,monospace; font-size:9.5px; letter-spacing:.05em;
+  padding:2px 6px; border-radius:9px; border:1px solid #33333a; color:var(--muted);
+}
+#art-tip .chip.st{color:var(--bg); font-weight:700; border:none}
+#art-tip.warn{border-color:var(--shu)}
+#art-tip.warn .tt-name{color:var(--shu)}
+
+/* legend / caption */
+.art-legend{
+  max-width:1100px; margin:14px auto 0; padding:0 24px;
+  display:flex; flex-wrap:wrap; gap:18px 26px; align-items:flex-start;
+}
+.art-legend .grp{font-size:11.5px; color:var(--muted); display:flex; align-items:center; gap:7px}
+.art-legend .dot{width:10px; height:10px; border-radius:50%; display:inline-block}
+.art-legend .swatch-line{display:inline-block; width:26px; height:0; border-top:1.4px solid var(--boku); opacity:.5}
+.art-legend .swatch-susp{display:inline-block; width:26px; border-top:1.3px dashed var(--residue)}
+.art-legend .swatch-ghost{display:inline-block; width:26px; border-top:1px solid var(--boku); opacity:.28}
+
+.art-note{
+  max-width:1100px; margin:18px auto 0; padding:0 24px 60px;
+}
+.art-note .card{
+  border-left:2px solid var(--shu); padding:10px 0 10px 16px; font-size:13px; line-height:1.9; color:#c4beb0;
+}
+.art-note .card b{color:var(--shu); font-weight:600}
+.art-note .foot{margin-top:20px; font-size:11px; color:var(--muted); line-height:1.8;
+  border-top:1px solid #1c1c20; padding-top:12px}
+.art-note .foot .art-mono{color:#7d786d}
+
+@media(max-width:640px){
+  .art-label{font-size:11px}
+  .art-lead{font-size:13px}
+}
+</style>
+
+<div id="art-root">
+
+  <div class="art-topbar">
+    <div class="art-depth art-sans">
+      <span>層</span>
+      <span class="art-seg">
+        <i></i><i></i><i class="on"></i><i></i><i></i>
+      </span>
+      <span>2 ／ 外観→個</span>
+    </div>
+    <a class="art-up art-sans" href="../index.html">▲ 浮上</a>
+  </div>
+
+  <div class="art-head">
+    <div class="art-kicker art-sans">c05 · constellation</div>
+    <h1>メタテーマ星座</h1>
+    <p class="art-lead">
+      6つのクラスタで反復して現れた論法を、<b>9本のメタテーマ M1〜M9</b> として抽出した。
+      それを夜空に置く。<b>星＝メタテーマ、線＝本文が名指し「字面≠機構」検疫を通過した関係</b>（全ノードがC1〜C6を横断する以上、単なる「境界越え」は自明——だから線は機構の共有だけを引く）。
+      色は三系譜——<span style="color:var(--ai)">藍（情報・計算）</span>／<span style="color:var(--boku)">墨（記譜・哲学）</span>／<span style="color:var(--shu)">朱（建築・物質・政治）</span>。
+      星にも線にも触れると根拠が出る。ただし——6クラスタは同一著者・同一方法の産物ゆえ「独立の収束」とは言えず、星座が<b style="color:var(--shu)">自己投影</b>である疑いは消せない。<b style="color:var(--shu)">疑わしい線は破線で吊るし</b>、引かなかった27対も淡く残した。
+    </p>
+  </div>
+
+  <div class="art-stage-wrap">
+    <div class="art-stage" id="art-stage">
+      <canvas id="art-sky"></canvas>
+      <svg id="art-svg" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet" aria-label="メタテーマ星座図"></svg>
+      <div id="art-tip"></div>
+    </div>
+  </div>
+
+  <div class="art-legend art-sans">
+    <span class="grp"><span class="dot" style="background:var(--ai);box-shadow:0 0 6px var(--ai)"></span>藍：情報・計算（M1·M2·M6）</span>
+    <span class="grp"><span class="dot" style="background:var(--boku);box-shadow:0 0 6px var(--boku)"></span>墨：記譜・哲学（M4·M8·M9）</span>
+    <span class="grp"><span class="dot" style="background:var(--shu);box-shadow:0 0 6px var(--shu)"></span>朱：建築・物質・政治（M3·M5·M7）</span>
+    <span class="grp"><span class="swatch-line"></span>実線＝名指し＋機構検疫を通過（太線＝背骨 M1–M2・なお検疫下）</span>
+    <span class="grp"><span class="swatch-susp"></span>破線＝疑わしい線（触れて確認）</span>
+    <span class="grp"><span class="swatch-ghost"></span>淡線＝引かなかった対（36対中27）</span>
+  </div>
+
+  <div class="art-note">
+    <div class="card">
+      <b>批判の内在化——ただし一本の自白で他を担保しない。</b>
+      星座は「そこに線を引けば図になる」——だから危うい。破線の <b>M2（保存則）—M6（デコーダの複数性）</b> は、どちらも「保存」の語が走るのに、M6が測るのは<b>デコーダ依存の量</b>、M2が主張するのは<b>デコーダ非依存で保存される残余</b>——字面の一致を機構の一致と偽れば C6 の名指した<b>致命傷</b>。ゆえに宙吊りにする。
+      だが自白は一本では足りない。同じ「字面≠機構」検疫を全実線に適用し、各線には通過理由をホバーで添えた（線に触れて確認）。とりわけ太線の<b>背骨 M1–M2</b>も検疫を免れない——「情報→決定→規律→権力勾配」と保存の中身が乗り換わるあいだ、共有されるのは<b>方向（単調相関）だけ</b>で機構は同一でない。背骨もまた検疫下にある。線を引く前に、系譜法廷（M4）を通せ。
+    </div>
+    <div class="foot art-sans">
+      出典：<span class="art-mono">75_発散/_マップ/00_メタテーマ横断マップ.md</span>（メタテーマ一覧・可視化用データ・関係の要約）。
+<span class="art-mono">恣意</span>なのは星の座標（配置）だけである。線の有無はそうではない——実線に昇格する規則を一つ定めた：(1)本文「メタテーマ間の関係」で明示的に名指された対であり、かつ(2)字面でなく機構が共有される（「字面≠機構」検疫を通過する）こと。引かなかった27対は淡いゴースト線で残し、疑わしい対は破線で吊るす。この操作的規則があるから、どの線も「すべて恣意だから」では無効化できない。ただし規則自体が一つの記譜スキーマであり、消したものが新たな残余になる（M8）。
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const svg=document.getElementById("art-svg");
+  const tip=document.getElementById("art-tip");
+  const stage=document.getElementById("art-stage");
+  const VBW=1000, VBH=640;
+
+  // ---- data : 9 metathemes ----
+  const M={
+    M1:{x:372,y:352,lin:'ai',la:'L',s:'強',
+        title:'操作的定義への転回',sub:'負の定義 → 正の観測量',
+        one:'残余を「書かれなかったバイトの引き算＝負の定義」から、固定した手続きで測る正の観測量へ作り替える運動。この作り替えが6クラスタで反復して現れた——ただし6クラスタは同一著者の産物ゆえ「独立の収束」とは言えない。反復が外界の発見か著者の署名かは未決。',
+        cl:'C1〜C6',fr:'F8·F1·F7',rq:'RQ1·RQ2'},
+    M2:{x:558,y:300,lin:'ai',la:'U',s:'強',
+        title:'保存則の再定式化',sub:'総量 → 方向づけられた会計',
+        one:'「L(M)+L(D|M) の総量が定義できない」に対し、≈const（異次元量の加算）を捨て、単調相関・方向（勾配）だけを主張へ落とす。保存される中身が情報→決定→規律→権力勾配と乗り換わる——が、各乗り換えで保存される機構は同一でなく、共有されるのは方向（単調相関）だけ。この背骨も検疫下にある。',
+        cl:'C1〜C6',fr:'F2·F6·F9·F5',rq:'RQ2'},
+    M3:{x:706,y:432,lin:'shu',la:'R',s:'強',
+        title:'残余の担い手の集中と下流投棄',sub:'配分の勾配',
+        one:'残余は等方に散らず、権力・賃金・可視性の勾配を下って同じ末端（末端施工者・保守員・居住者・非西洋構法）へ溜まる。保存則の回路に「起電力＝権力勾配」を足す。',
+        cl:'C1〜C6',fr:'F10·F6·F9·F8',rq:'RQ2'},
+    M4:{x:770,y:176,lin:'boku',la:'R',s:'強',
+        title:'異分野同型の輸入と系譜法廷',sub:'法・物理・生物・言語',
+        one:'他分野から構造を借りて保存則／残余／分類を定式化する。全クラスタが同じ関門を設けた——「史実の伝承（F4）か、構造の相似（F5）か」を検疫する系譜法廷。装飾に堕す同型を弾く。',
+        cl:'C1〜C6',fr:'F5·F4',rq:'RQ4'},
+    M5:{x:556,y:544,lin:'shu',la:'D',s:'強',
+        title:'規律権力と可視性の体制',sub:'正常化・監査劇場・可読化する国家',
+        one:'スキーマと審査を、禁止でなく「正常性の生産（normalization）」から作動する規律権力として、また「機械に見えること」を第三の可視性体制として読む。フーコー／スコット／レッシグ。',
+        cl:'C1〜C6',fr:'F4·F10·F7',rq:'RQ4'},
+    M6:{x:224,y:198,lin:'ai',la:'L',s:'強',
+        title:'デコーダの複数性と身体性',sub:'訓練・疲労・時間・機械',
+        one:'T1の「デコーダ」を開け、訓練され・疲れ・消耗し・死に・機械化される複数の身体として分解する。残余はMの性質でなくデコーダの状態の関数。竣工一点→建物生涯のイベント列へ。',
+        cl:'C1〜C6',fr:'F7·F8·F9',rq:'RQ2'},
+    M7:{x:846,y:516,lin:'shu',la:'R',s:'中',
+        title:'IfcProxyという経験的錨と受け皿の沈降',sub:'手元の実測に接地',
+        one:'「型に収まらない余りの席」が上層から下層へ沈降する運動を、実測（IfcProxy削除・WHERE×2.14・ENTITY 653→776→876）に接地して読む。抽象論を経ない最小リスクの攻め筋。',
+        cl:'C1·C3·C4·C5·C6',fr:'F1·F4·F9·F3',rq:'RQ2·RQ4'},
+    M8:{x:168,y:472,lin:'boku',la:'L',s:'中',
+        title:'測定が残余を生む',sub:'理論の自己適用・再帰性',
+        one:'「残余をスカラーで測る」というスキーマ自身が固有の残余を産む——中心テーゼの自己適用。欠陥でなく、記譜と残余の入れ子を一段深める素材。測ると消える質的・政治的なものが新たな残余。',
+        cl:'C1·C2·C4·C5·C6',fr:'F7·F10·F4',rq:'RQ1'},
+    M9:{x:498,y:108,lin:'boku',la:'U',s:'強',
+        title:'人文⇄科学の実証パイプ',sub:'線引きの主体を名指し、移動を測る',
+        one:'人文（F4·F7·F10）が「閾値を誰がなぜ引くか（WHO/WHY）」を描き、科学（F8·F1·F9）が「その移動量・工数（WHERE/HOW-MUCH）」を反証可能な指標へ落とす往復。単一クラスタに閉じず接続様式として立つ。人文⇄科学のフレーム（F4·F7·F8·F1）を2つ以上共有するメタテーマに触れる（下の淡いスレッド：M1·M5·M6·M8）。「全メタテーマを貫く」とは主張しない——それは著者の願望投影になりうる。',
+        cl:'C1·C2·C3·C5·C6',fr:'F4·F7·F8·F1',rq:'RQ4·RQ2'}
+  };
+  const COL={ai:'#6f9fd8',shu:'#d95a3c',boku:'#cfc8b8'};
+
+  // real resonances (solid) — promoted only if 本文で明示的に名指され AND「字面≠機構」検疫を通過
+  const EDGES=[
+    ['M1','M2','back'],
+    ['M2','M3','rel'],
+    ['M3','M5','rel'],
+    ['M3','M7','rel'],
+    ['M2','M4','rel'],
+    ['M3','M4','rel'],
+    ['M4','M9','rel'],
+    ['M1','M6','rel'],
+    ['M1','M8','rel']
+  ];
+  // per-edge quarantine pass : [tt-name, tt-sub, 通過理由, flagged?]
+  const RAT={
+    'M1|M2':['背骨——ただし検疫下','操作的定義 ⟷ 保存則の再定式化','M1がM2の前提。だが保存の中身は情報→決定→規律→権力勾配と乗り換わる。共有は方向（単調相関）だけで機構は同一でない——太線でも検疫を免れない。',true],
+    'M2|M3':['検疫通過','保存則 ⟷ 担い手の集中','同じ会計式の項として本文が名指す：M3の権力勾配がM2の保存回路に「起電力」として入る。共有は会計構造そのもの。',false],
+    'M3|M5':['検疫通過','配分勾配 ⟷ 規律権力','勾配の駆動源が規律権力。残余の集中先＝正常化が可視性体制で生む末端。字面でなく因果で接続。',false],
+    'M3|M7':['検疫通過','担い手の集中 ⟷ 受け皿の沈降','M7はM3の勾配を実測（IfcProxy削除・ENTITY 653→876）で接地したもの。同一運動の抽象／経験の両面。',false],
+    'M2|M4':['検疫通過','保存則 ⟷ 異分野同型','M2の定式化がM4の同型輸入に依存。M4の系譜法廷がM2の同型を検疫する関係として本文が名指す。',false],
+    'M3|M4':['検疫通過','担い手の集中 ⟷ 系譜法廷','残余の担い手を法・生物の同型で語る。輸入した構造が勾配の記述に実際に使われる。',false],
+    'M4|M9':['検疫通過','系譜法廷 ⟷ 実証パイプ','M4はM9の関門。人文⇄科学の移動を通す前に同型を検疫する——手続き上の依存。',false],
+    'M1|M6':['検疫通過','操作的定義 ⟷ デコーダの複数性','M6はM1の観測量の被定義項（デコーダ）を開く。定義と分解は同一手続きの連続。',false],
+    'M1|M8':['検疫通過','操作的定義 ⟷ 測定が残余を生む','M1で測る行為がM8の残余を生む。中心テーゼの自己適用——同一スキーマの再帰。',false]
+  };
+  // M9 faint threads : metathemes sharing ≥2 of the pipe's frames F4·F7·F8·F1
+  //   (data-derived, NOT cluster-ID matching) — M1(F8·F1·F7) M5(F4·F7) M6(F7·F8) M8(F7·F4)
+  const THREADS=['M1','M5','M6','M8'];
+  // the suspicious dashed line
+  const SUSPECT=['M2','M6'];
+
+  const adj={}; // id -> set of connected ids (for lit-highlight)
+  EDGES.forEach(([a,b])=>{ (adj[a]=adj[a]||new Set()).add(b); (adj[b]=adj[b]||new Set()).add(a); });
+  THREADS.forEach(id=>{ (adj.M9=adj.M9||new Set()).add(id); (adj[id]=adj[id]||new Set()).add('M9'); });
+
+  function mk(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+
+  // ---- layers ----
+  const gGhost=mk('g',{}); const gThread=mk('g',{}); const gEdge=mk('g',{}); const gSusp=mk('g',{});
+  const gNode=mk('g',{}); const gLabel=mk('g',{});
+  svg.appendChild(gGhost); svg.appendChild(gThread); svg.appendChild(gEdge); svg.appendChild(gSusp);
+  svg.appendChild(gNode); svg.appendChild(gLabel);
+
+  // ghost non-edges : the lines we did NOT draw (36 pairs − 9 solid = 27)
+  const solidSet=new Set(EDGES.map(([a,b])=>[a,b].sort().join('|')));
+  (function(){
+    const ids=Object.keys(M);
+    for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+      if(solidSet.has([ids[i],ids[j]].sort().join('|'))) continue;
+      gGhost.appendChild(mk('line',{x1:M[ids[i]].x,y1:M[ids[i]].y,x2:M[ids[j]].x,y2:M[ids[j]].y,class:'art-ghost'}));
+    }
+  })();
+
+  // defs : glow gradients per lineage
+  const defs=mk('defs',{});
+  for(const k in COL){
+    const rg=mk('radialGradient',{id:'g-'+k});
+    rg.appendChild(mk('stop',{offset:'0%','stop-color':COL[k],'stop-opacity':'0.9'}));
+    rg.appendChild(mk('stop',{offset:'40%','stop-color':COL[k],'stop-opacity':'0.35'}));
+    rg.appendChild(mk('stop',{offset:'100%','stop-color':COL[k],'stop-opacity':'0'}));
+    defs.appendChild(rg);
+  }
+  svg.appendChild(defs);
+
+  // threads (M9 -> targets)
+  const threadEls=[];
+  THREADS.forEach(id=>{
+    const l=mk('line',{x1:M.M9.x,y1:M.M9.y,x2:M[id].x,y2:M[id].y,class:'art-thread'});
+    gThread.appendChild(l); threadEls.push([l,'M9',id]);
+  });
+
+  // edges (+ hover : per-edge quarantine rationale — no single confession absolves the rest)
+  const edgeEls=[];
+  EDGES.forEach(([a,b,kind])=>{
+    const l=mk('line',{x1:M[a].x,y1:M[a].y,x2:M[b].x,y2:M[b].y,class:'art-edge '+(kind==='back'?'back':'')});
+    const hit=mk('line',{x1:M[a].x,y1:M[a].y,x2:M[b].x,y2:M[b].y,class:'art-edge-hit'});
+    gEdge.appendChild(l); gEdge.appendChild(hit); edgeEls.push([l,a,b]);
+    const r=RAT[[a,b].sort().join('|')];
+    function showEdge(ev){
+      const flagged=r&&r[3];
+      tip.className='on'+(flagged?' warn':'');
+      tip.innerHTML='<div class="tt-code">EDGE · '+a+' — '+b+'</div>'+
+        '<div class="tt-name"'+(flagged?'':' style="color:var(--ink)"')+'>'+(r?r[0]:'関係')+'</div>'+
+        '<div class="tt-sub">'+(r?r[1]:'')+'</div>'+
+        '<p class="tt-one">'+(r?r[2]:'')+'</p>'+
+        '<div class="tt-meta"><span class="chip">'+(flagged?'方向のみ・機構未同一':'機構共有')+'</span><span class="chip">字面≠機構の検疫</span></div>';
+      placeTip(ev);
+    }
+    hit.addEventListener('mousemove',showEdge);
+    hit.addEventListener('mouseenter',showEdge);
+    hit.addEventListener('mouseleave',hideTip);
+  });
+
+  // suspicious dashed line + midpoint "?" + hit area
+  (function(){
+    const [a,b]=SUSPECT; const A=M[a],B=M[b];
+    const l=mk('line',{x1:A.x,y1:A.y,x2:B.x,y2:B.y,class:'art-suspect'});
+    const hit=mk('line',{x1:A.x,y1:A.y,x2:B.x,y2:B.y,class:'art-suspect-hit'});
+    const mx=(A.x+B.x)/2, my=(A.y+B.y)/2;
+    const badge=mk('g',{class:'art-suspect',style:'cursor:help'});
+    const c=mk('circle',{cx:mx,cy:my,r:9,fill:'#0e0e10',stroke:'var(--residue)','stroke-width':1.1});
+    const q=mk('text',{x:mx,y:my+4,'text-anchor':'middle','font-size':12,fill:'var(--shu)','font-family':'monospace'}); q.textContent='?';
+    badge.appendChild(c); badge.appendChild(q);
+    gSusp.appendChild(l); gSusp.appendChild(badge); gSusp.appendChild(hit);
+    function showSusp(ev){
+      tip.className='on warn';
+      tip.innerHTML='<div class="tt-code">SUSPECT EDGE · M2 — M6</div>'+
+        '<div class="tt-name">疑わしい線</div>'+
+        '<div class="tt-sub">保存則 ⟷ デコーダの複数性</div>'+
+        '<p class="tt-one">どちらにも「保存」の語が走る。だが M6 が測るのは<b>デコーダ依存の量</b>、M2 が主張するのは<b>デコーダ非依存で保存される残余</b>。字面の一致を機構の一致と偽れば C6 の名指した<b>致命傷</b>。ゆえに実線にせず破線のまま宙吊りにする。</p>'+
+        '<div class="tt-meta"><span class="chip">字面≠機構</span><span class="chip">要・系譜法廷(M4)</span></div>';
+      placeTip(ev);
+    }
+    [hit,badge].forEach(el=>{
+      el.addEventListener('mousemove',showSusp);
+      el.addEventListener('mouseenter',showSusp);
+      el.addEventListener('mouseleave',hideTip);
+    });
+  })();
+
+  // nodes + labels
+  const nodeEls={};
+  for(const id in M){
+    const d=M[id]; const c=COL[d.lin];
+    const rBase=d.s==='強'?6.4:5.2;
+    const g=mk('g',{class:'art-node'}); g.dataset.id=id;
+    const halo=mk('circle',{class:'halo',cx:d.x,cy:d.y,r:rBase*4.6,fill:'url(#g-'+d.lin+')'});
+    const glow=mk('circle',{cx:d.x,cy:d.y,r:rBase*2.2,fill:'url(#g-'+d.lin+')',opacity:0.5,class:'art-star-tw',style:'animation-delay:'+(Math.random()*4)+'s'});
+    const core=mk('circle',{class:'core',cx:d.x,cy:d.y,r:rBase,fill:c,stroke:'#0e0e10','stroke-width':1});
+    const inner=mk('circle',{cx:d.x,cy:d.y,r:rBase*0.42,fill:'#fff',opacity:0.85});
+    g.appendChild(halo); g.appendChild(glow); g.appendChild(core); g.appendChild(inner);
+    gNode.appendChild(g); nodeEls[id]=g;
+
+    // label
+    let lx=d.x, ly=d.y, anchor='middle';
+    if(d.la==='L'){lx=d.x-rBase-9; ly=d.y+4; anchor='end';}
+    else if(d.la==='R'){lx=d.x+rBase+9; ly=d.y+4; anchor='start';}
+    else if(d.la==='U'){lx=d.x; ly=d.y-rBase-11; anchor='middle';}
+    else if(d.la==='D'){lx=d.x; ly=d.y+rBase+20; anchor='middle';}
+    const t=mk('text',{class:'art-label',x:lx,y:ly,'text-anchor':anchor});
+    const code=mk('tspan',{class:'code'}); code.textContent=id+' ';
+    t.appendChild(code);
+    const nm=document.createTextNode(d.title);
+    t.appendChild(nm);
+    gLabel.appendChild(t); d._label=t;
+
+    // interaction
+    function enter(ev){ activate(id); showNode(id,ev); }
+    g.addEventListener('mouseenter',enter);
+    g.addEventListener('mousemove',ev=>placeTip(ev));
+    g.addEventListener('mouseleave',()=>{ deactivate(); hideTip(); });
+    g.addEventListener('click',enter);
+  }
+
+  function activate(id){
+    const near=adj[id]||new Set();
+    for(const k in nodeEls){
+      const on = (k===id)||near.has(k);
+      nodeEls[k].classList.toggle('dim',!on);
+      nodeEls[k].classList.toggle('act',k===id);
+      M[k]._label.style.opacity = on?1:0.28;
+    }
+    edgeEls.forEach(([l,a,b])=>{
+      l.classList.toggle('lit', a===id||b===id);
+      l.style.strokeOpacity = (a===id||b===id)?'' : (a===id||b===id?'':(l.classList.contains('back')?0.12:0.07));
+      if(!(a===id||b===id)) l.style.strokeOpacity=0.07;
+    });
+    threadEls.forEach(([l,a,b])=>{
+      const on = a===id||b===id;
+      l.style.strokeOpacity = on?0.4:0.05;
+      l.style.stroke = on?COL.boku:'';
+    });
+  }
+  function deactivate(){
+    for(const k in nodeEls){ nodeEls[k].classList.remove('dim','act'); M[k]._label.style.opacity=''; }
+    edgeEls.forEach(([l])=>{ l.classList.remove('lit'); l.style.strokeOpacity=''; });
+    threadEls.forEach(([l])=>{ l.style.strokeOpacity=''; l.style.stroke=''; });
+  }
+
+  function showNode(id,ev){
+    const d=M[id]; const c=COL[d.lin];
+    tip.className='on';
+    tip.innerHTML=
+      '<div class="tt-code">'+id+' · '+({ai:'藍 情報·計算',shu:'朱 建築·物質·政治',boku:'墨 記譜·哲学'}[d.lin])+'</div>'+
+      '<div class="tt-name" style="color:'+c+'">'+d.title+'</div>'+
+      '<div class="tt-sub">'+d.sub+'</div>'+
+      '<p class="tt-one">'+d.one+'</p>'+
+      '<div class="tt-meta">'+
+        '<span class="chip st" style="background:'+c+'">'+d.s+'</span>'+
+        '<span class="chip">'+d.cl+'</span>'+
+        '<span class="chip">'+d.fr+'</span>'+
+        '<span class="chip">'+d.rq+'</span>'+
+      '</div>';
+    placeTip(ev);
+  }
+  function placeTip(ev){
+    const r=stage.getBoundingClientRect();
+    let x=ev.clientX-r.left+16, y=ev.clientY-r.top+14;
+    const tw=tip.offsetWidth||280, th=tip.offsetHeight||120;
+    if(x+tw>r.width-6) x=ev.clientX-r.left-tw-16;
+    if(y+th>r.height-6) y=r.height-th-6;
+    if(x<6)x=6; if(y<6)y=6;
+    tip.style.left=x+'px'; tip.style.top=y+'px';
+  }
+  function hideTip(){ tip.className=''; }
+
+  // ---- background starfield (canvas) ----
+  const sky=document.getElementById('art-sky');
+  const ctx=sky.getContext('2d');
+  let stars=[], W=0,H=0,DPR=Math.min(window.devicePixelRatio||1,2);
+  function sizeStage(){
+    // keep stage aspect = viewBox aspect
+    const wrapW=stage.clientWidth;
+    const h=wrapW*(VBH/VBW);
+    stage.style.height=h+'px';
+    W=stage.clientWidth; H=stage.clientHeight;
+    sky.width=W*DPR; sky.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+    const n=Math.round(W*H/5200);
+    stars=[];
+    for(let i=0;i<n;i++){
+      stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.1+0.2,
+        a:Math.random()*0.6+0.1,tw:Math.random()*0.02+0.004,ph:Math.random()*6.28});
+    }
+  }
+  let t0=0;
+  function draw(t){
+    const dt=(t-t0); t0=t;
+    ctx.clearRect(0,0,W,H);
+    for(const s of stars){
+      s.ph+=s.tw*dt*0.06;
+      const a=s.a*(0.55+0.45*Math.sin(s.ph));
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,6.283);
+      ctx.fillStyle='rgba(236,231,219,'+a.toFixed(3)+')'; ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  sizeStage();
+  requestAnimationFrame(draw);
+  let rz; window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(sizeStage,120)});
+})();
+</script>
+
+</body>
+</html>

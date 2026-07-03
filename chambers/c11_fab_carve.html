@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8;    /* 藍＝情報・計算 */
+  --shu:#d95a3c;   /* 朱＝建築・物質・政治 */
+  --boku:#cfc8b8;  /* 墨＝記譜・テキスト */
+  --residue:#6b6660; /* 残余 */
+  --line:#26262b;
+}
+*{box-sizing:border-box}
+.art-root{
+  background:var(--bg); color:var(--ink);
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  line-height:1.85; margin:0; padding:0 0 6rem;
+  -webkit-font-smoothing:antialiased;
+}
+.art-num,.art-mono{font-family:"SFMono-Regular",Menlo,monospace}
+.art-ui{font-family:-apple-system,"Hiragino Kaku Gothic ProN",sans-serif}
+
+/* ---- 深度インジケータ + 浮上 ---- */
+.art-topbar{
+  position:sticky; top:0; z-index:20;
+  display:flex; justify-content:space-between; align-items:center;
+  padding:.55rem 1.1rem;
+  background:linear-gradient(to bottom,rgba(14,14,16,.96),rgba(14,14,16,.72));
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(4px);
+}
+.art-depth{display:flex; gap:5px; align-items:center}
+.art-depth .art-dot{
+  width:8px; height:8px; border-radius:50%;
+  border:1px solid var(--residue); background:transparent;
+}
+.art-depth .art-dot.on{background:var(--shu); border-color:var(--shu); box-shadow:0 0 8px rgba(217,90,60,.6)}
+.art-depth .art-lab{font-size:.66rem; color:var(--muted); letter-spacing:.12em; margin-left:.5rem; font-family:-apple-system,sans-serif}
+.art-up{
+  font-family:-apple-system,sans-serif; font-size:.72rem; letter-spacing:.14em;
+  color:var(--muted); text-decoration:none; border:1px solid var(--line);
+  padding:.2rem .6rem; border-radius:2px; transition:.2s;
+}
+.art-up:hover{color:var(--ink); border-color:var(--residue)}
+
+.art-wrap{max-width:940px; margin:0 auto; padding:0 1.3rem}
+
+/* ---- ヘッダ ---- */
+.art-head{padding:3.2rem 0 1.4rem; border-bottom:1px solid var(--line)}
+.art-kicker{
+  font-family:-apple-system,sans-serif; font-size:.68rem; letter-spacing:.32em;
+  color:var(--shu); text-transform:uppercase; margin-bottom:1rem;
+}
+.art-title{font-size:2.15rem; line-height:1.3; margin:0 0 .8rem; font-weight:600; letter-spacing:.01em}
+.art-sub{color:var(--muted); font-size:1rem; max-width:660px}
+.art-sub em{color:var(--boku); font-style:normal; border-bottom:1px dotted var(--residue)}
+.art-formula{
+  margin-top:1.3rem; font-family:"SFMono-Regular",Menlo,monospace; font-size:.82rem;
+  color:var(--boku); background:rgba(255,255,255,.02); border:1px solid var(--line);
+  border-left:2px solid var(--shu); padding:.7rem .9rem; border-radius:2px; line-height:1.75;
+}
+.art-formula b{color:var(--shu); font-weight:400}
+.art-formula .ai{color:var(--ai)}
+
+/* ---- セクション ---- */
+.art-sec{padding:2.6rem 0 .6rem}
+.art-h{font-size:1.28rem; margin:0 0 .5rem; font-weight:600}
+.art-h .art-idx{font-family:"SFMono-Regular",Menlo,monospace; font-size:.8rem; color:var(--shu); margin-right:.6rem}
+.art-lede{color:var(--muted); font-size:.94rem; margin:0 0 1.3rem; max-width:680px}
+.art-lede em{color:var(--boku); font-style:normal; border-bottom:1px dotted var(--residue)}
+
+/* ---- 制作台（キャンバス） ---- */
+.art-stage{
+  background:linear-gradient(180deg,rgba(255,255,255,.018),rgba(255,255,255,0));
+  border:1px solid var(--line); border-radius:4px; padding:.8rem .8rem .4rem;
+}
+.art-stage canvas{display:block; width:100%; height:auto; border-radius:2px; cursor:crosshair}
+.art-cap{font-size:.74rem; color:var(--muted); margin:.5rem .2rem 0; font-family:-apple-system,sans-serif}
+
+/* ---- コントロール ---- */
+.art-ctrls{
+  display:grid; grid-template-columns:1fr; gap:1rem; margin-top:1rem;
+  border:1px solid var(--line); border-radius:4px; padding:1.1rem 1.1rem 1.2rem;
+  background:rgba(255,255,255,.012);
+}
+.art-slrow{display:flex; align-items:center; gap:1rem; flex-wrap:wrap}
+.art-slrow .art-slwrap{flex:1 1 260px; min-width:220px}
+.art-lbl{font-family:-apple-system,sans-serif; font-size:.72rem; letter-spacing:.1em; color:var(--muted); display:flex; justify-content:space-between; margin-bottom:.4rem}
+.art-lbl .big{font-family:"SFMono-Regular",Menlo,monospace; font-size:1.05rem; color:var(--shu); letter-spacing:0}
+.art-lbl .rng{font-family:"SFMono-Regular",Menlo,monospace; font-size:.66rem; color:var(--residue)}
+input[type=range].art-range{
+  -webkit-appearance:none; appearance:none; width:100%; height:3px; border-radius:2px;
+  background:linear-gradient(to right,var(--ai),var(--boku),var(--shu)); outline:none; cursor:pointer;
+}
+input[type=range].art-range::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none; width:16px; height:16px; border-radius:50%;
+  background:var(--ink); border:2px solid var(--shu); box-shadow:0 0 8px rgba(217,90,60,.5); cursor:pointer;
+}
+input[type=range].art-range::-moz-range-thumb{
+  width:16px; height:16px; border-radius:50%; background:var(--ink); border:2px solid var(--shu); cursor:pointer;
+}
+.art-btns{display:flex; gap:.6rem; flex-wrap:wrap; align-items:center}
+.art-btn{
+  font-family:-apple-system,sans-serif; font-size:.74rem; letter-spacing:.05em;
+  background:transparent; color:var(--muted); border:1px solid var(--line);
+  padding:.42rem .8rem; border-radius:3px; cursor:pointer; transition:.15s;
+}
+.art-btn:hover{color:var(--ink); border-color:var(--residue)}
+.art-btn.dl{border-color:var(--shu); color:var(--shu); background:rgba(217,90,60,.08)}
+.art-btn.dl:hover{background:rgba(217,90,60,.18); color:var(--ink)}
+.art-chk{display:inline-flex; align-items:center; gap:.4rem; font-family:-apple-system,sans-serif; font-size:.74rem; color:var(--muted); cursor:pointer; user-select:none}
+.art-chk input{accent-color:var(--ai); cursor:pointer}
+.art-seed{font-family:"SFMono-Regular",Menlo,monospace; font-size:.68rem; color:var(--residue); margin-left:.2rem}
+
+/* ---- 計測パネル ---- */
+.art-meters{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.7rem; margin:1.4rem 0}
+.art-mcard{border:1px solid var(--line); border-radius:4px; padding:.85rem .9rem; background:rgba(255,255,255,.012)}
+.art-mcard .k{font-family:-apple-system,sans-serif; font-size:.66rem; letter-spacing:.08em; color:var(--muted); margin-bottom:.35rem}
+.art-mcard .v{font-family:"SFMono-Regular",Menlo,monospace; font-size:1.5rem; color:var(--ink); line-height:1.1}
+.art-mcard .v small{font-size:.8rem; color:var(--muted)}
+.art-mcard .d{font-size:.7rem; color:var(--muted); margin-top:.35rem; font-family:-apple-system,sans-serif; min-height:1.2em}
+.art-mcard.mM{border-left:2px solid var(--ai)}
+.art-mcard.mR{border-left:2px solid var(--residue)}
+.art-mcard.mR .v{color:var(--boku)}
+.art-mcard.mC{border-left:2px solid var(--shu)}
+.art-mcard.mC .v{color:var(--shu)}
+.art-mcard.mB{border-left:2px solid var(--shu)}
+.art-mcard.mB .v{color:var(--boku)}
+
+.art-twocol{display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin:1.2rem 0}
+@media(max-width:640px){.art-twocol{grid-template-columns:1fr}}
+.art-panel{border:1px solid var(--line); border-radius:4px; padding:.9rem 1rem .7rem; background:rgba(255,255,255,.012)}
+.art-panel .pt{font-family:-apple-system,sans-serif; font-size:.7rem; letter-spacing:.08em; color:var(--muted); margin-bottom:.5rem}
+.art-panel svg{display:block; width:100%; height:auto}
+.art-claim{font-size:.72rem; color:var(--muted); line-height:1.55; margin-top:.55rem; font-family:-apple-system,sans-serif; border-top:1px dotted var(--line); padding-top:.5rem}
+.art-claim span{color:var(--shu); letter-spacing:.04em}
+.art-claim b{color:var(--boku); font-weight:600}
+
+/* ---- 本文注記 ---- */
+.art-note{font-size:.95rem; color:var(--ink); max-width:700px; margin:1.4rem 0}
+.art-note b{color:var(--shu); font-weight:600}
+.art-note .ai{color:var(--ai)}
+.art-note em{color:var(--boku); font-style:normal; border-bottom:1px dotted var(--residue)}
+.art-resline{
+  display:flex; align-items:flex-start; gap:.7rem; margin:1.6rem 0 .4rem;
+  padding:.9rem 1rem; border:1px dashed var(--residue); border-radius:4px;
+  background:rgba(107,102,96,.06);
+}
+.art-resline .mk{color:var(--residue); font-family:"SFMono-Regular",Menlo,monospace; font-size:.9rem; flex-shrink:0}
+.art-resline p{margin:0; font-size:.9rem; color:var(--muted)}
+.art-resline b{color:var(--boku)}
+.art-foot{margin-top:3rem; padding-top:1.2rem; border-top:1px solid var(--line); font-size:.74rem; color:var(--muted); font-family:-apple-system,sans-serif; line-height:1.7}
+.art-foot code{font-family:"SFMono-Regular",Menlo,monospace; color:var(--boku)}
+</style>
+
+<div class="art-root">
+  <div class="art-topbar">
+    <div class="art-depth" title="深度 層4 ／ 個・残余の層">
+      <span class="art-dot"></span><span class="art-dot"></span>
+      <span class="art-dot"></span><span class="art-dot"></span>
+      <span class="art-dot on"></span>
+      <span class="art-lab">層 4 ／ 個・残余</span>
+    </div>
+    <a class="art-up" href="../index.html">▲ 浮上</a>
+  </div>
+
+  <div class="art-wrap">
+
+    <header class="art-head">
+      <div class="art-kicker">朱 ／ 建築・物質・政治 · RQ2 残余の実測 · RQ3 空白</div>
+      <h1 class="art-title">残余を彫る</h1>
+      <p class="art-sub">
+        壁面をひとつの記譜として彫る。スライダーで<em>スキーマ解像度</em>を上げれば、走査線は精緻化し
+        素地の起伏をより多く写しとる。だがスキーマが写しきれなかった分——
+        <em>残余 L(D|M)</em>——は消えず、素材面のかすれた軌跡として残りつづける。
+        低解像度は滑らかな抽象、高解像度は g-code 的な稠密軌跡。生成された記譜は
+        <em>加工メタファの可視化</em>として、記譜（実線）だけを SVG に書き出せる——
+        残余は書き出さない。書き出せば、それはもう残余ではなく<em>新たな記譜</em>だからだ。
+      </p>
+      <div class="art-formula">
+        彫るとは圧縮である。<b>L(M)</b> ＝ スキーマ（記譜の符号長）／ <span class="ai">L(D|M)</span> ＝ 残余（復元誤差の符号長）。ともに<b>ビット</b>で測る。<br>
+        解像度↑ ⇒ <b>L(M)</b>↑・<span class="ai">L(D|M)</span>↓ の<b>トレードオフ</b>。総和 <b>L</b>＝<b>L(M)</b>＋<span class="ai">L(D|M)</span> は<b>保存されず</b>、
+        ある最適解像度 <b>R*</b> で最小になる（MDL）。ただし <span class="ai">L(D|M)</span> は <b>0 に達しない</b>（T2）。最後のかすれを引き受けるのは素材と身体である（T3）。
+      </div>
+    </header>
+
+    <!-- ============ 制作台 ============ -->
+    <section class="art-sec">
+      <h2 class="art-h"><span class="art-idx">彫</span>デジファブ生成器</h2>
+      <p class="art-lede">
+        黒い矩形は削り出される<em>素地</em>（起伏をもつ壁面）。墨〜藍の線は工具経路＝<em>記譜</em>、
+        破線のかすれは走査線の隙間からこぼれた<em>残余</em>。解像度を動かして、記譜が密になるほど
+        残余が引き潮のように退く——けれど岸から消えはしない——のを確かめよ。
+      </p>
+
+      <div class="art-stage">
+        <canvas id="art-cv" width="760" height="520" role="img" aria-label="スキーマ解像度に応じて記譜と残余が生成される制作台"></canvas>
+        <div class="art-cap">上部はメタコメント（加工メタファ）。左下は原点記号。破線＝<b>書き出さない</b>残余（素材面へこぼれる空隙）。<br><span style="color:var(--shu)">示すこと：</span>R を上げると記譜が密になり残余が退く——が岸から消えはしない。</div>
+      </div>
+
+      <div class="art-ctrls">
+        <div class="art-slrow">
+          <div class="art-slwrap">
+            <div class="art-lbl">
+              <span>スキーマ解像度 R（走査線数）</span>
+              <span><span class="big" id="art-rval">14</span></span>
+            </div>
+            <input type="range" min="4" max="140" value="14" step="1" class="art-range" id="art-res">
+            <div class="art-lbl" style="margin-top:.3rem;margin-bottom:0">
+              <span class="rng">4 ／ 滑らかな抽象</span>
+              <span class="rng">稠密な g-code ／ 140</span>
+            </div>
+          </div>
+        </div>
+        <div class="art-btns">
+          <button class="art-btn dl" id="art-dl">▼ 記譜だけを SVG に書き出す</button>
+          <button class="art-btn" id="art-seedbtn">別の素地を彫る</button>
+          <span class="art-seed" id="art-seedlbl">seed 0x1f3a</span>
+          <label class="art-chk"><input type="checkbox" id="art-ground" checked>素地を表示</label>
+          <label class="art-chk"><input type="checkbox" id="art-resid" checked>残余線を表示</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 計測 ============ -->
+    <section class="art-sec">
+      <h2 class="art-h"><span class="art-idx">測</span>記述長のトレードオフを実測する</h2>
+      <p class="art-lede">
+        記譜 <em>L(M)</em> と残余 <em>L(D|M)</em> を同じ<em>ビット</em>で測り、実際に加算する。記譜を厚くすれば残余は減るが、
+        減り方は逓減し、ある床から先へは下がらない。その床が <em>還元不能な残余</em>——素材の粒立ち、個体としての壁——だ。
+        だから総和 <em>L</em> は保存されず、両者が釣り合う <em>最適解像度 R*</em> で最小になる（MDL）。
+      </p>
+
+      <div class="art-meters">
+        <div class="art-mcard mM">
+          <div class="k">L(M) ／ 記譜（藍・計算）</div>
+          <div class="v" id="art-mLM">— <small>k bit</small></div>
+          <div class="d" id="art-mLM2">R — 走査線 · 経路 ≈ — mm</div>
+        </div>
+        <div class="art-mcard mR">
+          <div class="k">L(D|M) ／ 残余</div>
+          <div class="v" id="art-mLD">— <small>k bit</small></div>
+          <div class="d" id="art-mLD2">MAE —% · 残余線 — 本（書き出さない）</div>
+        </div>
+        <div class="art-mcard mC">
+          <div class="k">L ＝ L(M)＋L(D|M) ／ 総和</div>
+          <div class="v" id="art-mTot">— <small>k bit</small></div>
+          <div class="d" id="art-mTot2">最小 R* の総和との差 — k bit</div>
+        </div>
+        <div class="art-mcard mB">
+          <div class="k">別コスト（朱・身体側）</div>
+          <div class="v" id="art-mBody">— <small>分</small></div>
+          <div class="d" id="art-mBody2">機械時間 · 工具摩耗 ∝ 経路長</div>
+        </div>
+      </div>
+
+      <div class="art-twocol">
+        <div class="art-panel">
+          <div class="pt">L(M)＋L(D|M) をビットで積む（総和は一定でない）</div>
+          <svg id="art-bar" viewBox="0 0 320 80" aria-label="記譜と残余のビットを積んだ棒。総和は解像度で変わる"></svg>
+          <div class="art-claim"><span>示すこと：</span>二量は独立に測った実ビット。積んだ総和の長さは R で伸縮し、<b>一定でない</b>（写しとり率＋残余＝100% のような恒等式ではない）。</div>
+        </div>
+        <div class="art-panel">
+          <div class="pt">L(M)↑・L(D|M)↓・総和 L の最小 R*</div>
+          <svg id="art-curve" viewBox="0 0 320 138" aria-label="解像度に対する記譜長・残余長・総和の曲線"></svg>
+          <div class="art-claim"><span>示すこと：</span>総和 L（朱）は R* で最小。そこを越えて R を上げても L(D|M) は<b>床</b>で止まり、増えるのは L(M) だけ——残余は消えず別の記述へ<b>移る</b>。</div>
+        </div>
+      </div>
+
+      <p class="art-note">
+        <span class="ai">L(D|M)</span> は解像度とともに下がるが、曲線は水平の<em>床</em>へ漸近する。
+        床の高さは素地の<b>粒立ち</b>——走査線の間隔より細かい起伏——で決まり、
+        どれだけ R を上げても線形補間では拾えない。これが <b>L(D|M) が 0 に達しない</b>理由だ。
+        だから総和 <b>L</b> は<em>保存されず</em>、R* を越えて記譜を厚くしても総記述長はむしろ増える——
+        <span class="ai">圧縮には必ず担い手の移動を伴う</span>（T2）。
+        R* から先で消えたはずの残余は、<b>L(M) の膨張＝工具経路・機械時間</b>という別の記述へ移っただけである。
+        そして残余そのものは、この SVG には<em>書き出さない</em>。書き出せばそれは新たな L(M)＝別の圧縮になり、
+        素材と身体へ渡す残余ではなくなるからだ。
+      </p>
+
+      <div class="art-resline">
+        <span class="mk">L(D|M) → body</span>
+        <p>
+          実線をなぞり終えたあと、書き出されなかった残余は誰が引き受けるのか。
+          <b>素材の木目・金属の応力・仕上げの手</b>——物質性の政治、線と素材の絡まり。
+          スキーマは残余を消せない。残余を<b>どの物質面・誰の身体へ配分するか</b>を決めるだけである（T3）。
+          右上の計測がそれを裏づける：R を上げて <span class="ai">L(D|M)</span> を削るほど、
+          <b>機械時間・工具摩耗</b>（別コスト・朱の軸）は増える。残余は消えたのではなく、
+          藍の軸（計算）から朱の軸（素材と身体）へ<em>移動しただけ</em>だ。トレードオフの外へ出た記譜は、まだ一つもない。
+        </p>
+      </div>
+    </section>
+
+    <footer class="art-foot">
+      生成器：素地は seed から決定的に合成した起伏場（低周波の形＋高周波の粒立ち）。
+      スキーマ ＝ R 本の水平走査線が素地を標本化し、線間は線形補間で復元する。
+      記譜長 <code>L(M)</code> ＝ 書き出す点数 × <code>12 bit/点</code>。残余長 <code>L(D|M)</code> ＝ 復元誤差 e を
+      <code>Σ log2(1+e/δ), δ=0.02</code> で符号化したビット数。両者を加算した <code>L</code> の最小が R*。
+      残余の割合表示（MAE%）は基準 R=2 での正規化。<br>
+      書き出し SVG は <code>&lt;g id="notation"&gt;</code>（実線経路）<b>のみ</b>を含む。これは検証済みのツールパスではなく
+      <b>加工メタファの可視化</b>であり、物理寸法 <code>200mm</code> はメタファ上のベッド寸法にすぎない。
+      残余は書き出さず空隙として残す（書き出せば別の L(M) になる）。<br>
+      本チャンバーは <span style="color:var(--shu)">朱（建築・物質・政治）</span>の層4——記述の圧縮が最終的に
+      <span style="color:var(--ai)">藍（計算）</span>から物質と身体へ引き渡される、残余の着地点にある。
+    </footer>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  var C={ai:'#6f9fd8',shu:'#d95a3c',boku:'#cfc8b8',residue:'#6b6660',muted:'#8b857a',ink:'#ece7db',bg:'#0e0e10',line:'#26262b'};
+  var CW=760, CH=520;
+  var plotX0=62, plotY0=74, plotW=666, plotH=396;
+  var plotX1=plotX0+plotW, plotY1=plotY0+plotH;
+  var PHYS_W=200; // mm, plot area width maps to this
+  var FGX=160, FGY=160; // field grid
+  var TF=new Float32Array(FGX*FGY); // true field
+  var errGrid=new Float32Array(FGX*FGY);
+  var MAE0=1, floorFrac=0;
+  // --- 記述長ビットモデル（共通ビット単位）---
+  var BPP=12;      // 記譜 1 点あたりの符号長（量子化した座標）
+  var DELTA=0.02;  // 残余の量子化ステップ（この粒より細かい差は符号化できない＝床）
+  var maxTotBits=1, minTotBits=1, RstarN=13, floorLDbits=0; // reseed 時に確定
+  var seed=0x1f3a;
+  var curN=14;
+  var showGround=true, showResid=true;
+  var lastGeom=null;
+
+  var cv=document.getElementById('art-cv');
+  var ctx=cv.getContext('2d');
+  (function dpr(){
+    var d=window.devicePixelRatio||1;
+    cv.width=CW*d; cv.height=CH*d;
+    cv.style.width='100%'; cv.style.height='auto';
+    ctx.setTransform(d,0,0,d,0,0);
+  })();
+
+  /* ---------- 決定的乱数と素地合成 ---------- */
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+  var TAU=Math.PI*2;
+
+  function buildField(s){
+    var r=mulberry32(s);
+    // 低周波＝写しとれる「形」
+    var form=[];
+    var K=5;
+    for(var k=0;k<K;k++){
+      form.push({fx:(0.6+r()*1.9),fy:(0.6+r()*1.9),ph:r()*TAU,a:0.9/(1+k*0.7)});
+    }
+    // ガウス隆起（建築的なマッス）
+    var bumps=[];
+    var nb=2+((r()*2)|0);
+    for(var b=0;b<nb;b++){bumps.push({cx:0.2+r()*0.6,cy:0.2+r()*0.6,s:0.06+r()*0.10,a:(r()<0.5?-1:1)*(0.5+r()*0.6)});}
+    // 高周波＝還元不能な「粒立ち」（走査線の隙間へ落ちる残余の源）
+    var grain=[];
+    for(var g=0;g<4;g++){grain.push({fx:(16+r()*22),fy:(20+r()*30),ph:r()*TAU,a:0.12});}
+    var maxa=1e-6;
+    for(var y=0;y<FGY;y++){
+      var ny=y/(FGY-1);
+      for(var x=0;x<FGX;x++){
+        var nx=x/(FGX-1);
+        var v=0;
+        for(var i=0;i<form.length;i++){var f=form[i];v+=f.a*Math.sin(TAU*(f.fx*nx+f.fy*ny+f.ph));}
+        for(var j=0;j<bumps.length;j++){var bm=bumps[j];var dx=nx-bm.cx,dy=ny-bm.cy;v+=bm.a*Math.exp(-(dx*dx+dy*dy)/(2*bm.s));}
+        for(var m=0;m<grain.length;m++){var gr=grain[m];v+=gr.a*Math.sin(TAU*(gr.fx*nx+gr.fy*ny+gr.ph));}
+        TF[y*FGX+x]=v;
+        var av=Math.abs(v); if(av>maxa)maxa=av;
+      }
+    }
+    // 正規化 [-1,1]
+    for(var q=0;q<TF.length;q++)TF[q]/=maxa;
+  }
+
+  function fieldAt(fx,fy){ // fx in [0,FGX-1], fy in [0,FGY-1]
+    if(fx<0)fx=0; else if(fx>FGX-1)fx=FGX-1;
+    if(fy<0)fy=0; else if(fy>FGY-1)fy=FGY-1;
+    var x0=fx|0,y0=fy|0,x1=x0+1<FGX?x0+1:x0,y1=y0+1<FGY?y0+1:y0;
+    var tx=fx-x0,ty=fy-y0;
+    var a=TF[y0*FGX+x0],b=TF[y0*FGX+x1],c=TF[y1*FGX+x0],d=TF[y1*FGX+x1];
+    return (a*(1-tx)+b*tx)*(1-ty)+(c*(1-tx)+d*tx)*ty;
+  }
+
+  /* ---------- ジオメトリ生成（キャンバスと書き出しで共有） ---------- */
+  function clamp(v,a,b){return v<a?a:v>b?b:v;}
+
+  function computeGeom(N){
+    var COLS=clamp(Math.round(N*1.4),20,180);
+    var bandAmp=Math.min(64,(plotH/N)*1.6);
+    var scan=[]; // 各走査線: {pts:[[x,y,f]...], mean}
+    var Sg=new Float32Array(N*FGX); // 走査線が読む素地値（グリッド列）
+    for(var i=0;i<N;i++){
+      var v=N>1?i/(N-1):0.5;
+      var fyG=v*(FGY-1);
+      for(var gx=0;gx<FGX;gx++) Sg[i*FGX+gx]=fieldAt(gx,fyG);
+      var pts=[]; var sum=0;
+      for(var c=0;c<=COLS;c++){
+        var nx=c/COLS;
+        var f=fieldAt(nx*(FGX-1),fyG);
+        sum+=f;
+        var sx=plotX0+nx*plotW;
+        var sy=plotY0+v*plotH - f*bandAmp;
+        pts.push([sx,sy,f]);
+      }
+      scan.push({pts:pts,mean:sum/(COLS+1)});
+    }
+    // 復元誤差（残余）と、その符号長 L(D|M)（ビット）
+    var sumErr=0, maxErr=1e-6, ldBits=0;
+    for(var gy=0;gy<FGY;gy++){
+      var y=gy/(FGY-1);
+      var pos=y*(N-1);
+      var i0=clamp(Math.floor(pos),0,N-2);
+      var frac=pos-i0;
+      var base0=i0*FGX, base1=(i0+1)*FGX, rowB=gy*FGX;
+      for(var gx2=0;gx2<FGX;gx2++){
+        var hat=(1-frac)*Sg[base0+gx2]+frac*Sg[base1+gx2];
+        var e=Math.abs(TF[rowB+gx2]-hat);
+        errGrid[rowB+gx2]=e;
+        sumErr+=e; if(e>maxErr)maxErr=e;
+        ldBits+=Math.log2(1+e/DELTA); // 残余を DELTA 精度で符号化した長さ
+      }
+    }
+    var MAE=sumErr/(FGX*FGY);
+    // 残余線（書き出しに含まれる破線）
+    var marks=[];
+    var STEP=6, thresh=Math.max(0.085,maxErr*0.5);
+    for(var my=STEP;my<FGY-STEP;my+=STEP){
+      for(var mx=STEP;mx<FGX-STEP;mx+=STEP){
+        var e2=errGrid[my*FGX+mx];
+        if(e2<thresh)continue;
+        var fxp=fieldAt(mx+1,my)-fieldAt(mx-1,my);
+        var fyp=fieldAt(mx,my+1)-fieldAt(mx,my-1);
+        var ang=Math.atan2(fyp,fxp);
+        var len=4+Math.min(18,e2*70);
+        var cx=plotX0+(mx/(FGX-1))*plotW;
+        var cy=plotY0+(my/(FGY-1))*plotH;
+        var hc=Math.cos(ang)*len/2, hs=Math.sin(ang)*len/2;
+        marks.push([cx-hc,cy-hs,cx+hc,cy+hs,e2]);
+        if(marks.length>1400)break;
+      }
+      if(marks.length>1400)break;
+    }
+    // 経路長（mm）
+    var lenPx=0;
+    for(var s2=0;s2<scan.length;s2++){
+      var p=scan[s2].pts;
+      for(var t=1;t<p.length;t++){var ddx=p[t][0]-p[t-1][0],ddy=p[t][1]-p[t-1][1];lenPx+=Math.sqrt(ddx*ddx+ddy*ddy);}
+    }
+    var lenMm=lenPx*PHYS_W/plotW;
+    // 記譜の符号長 L(M)（ビット）＝ 書き出す点数 × 1 点あたりビット
+    var points=N*(COLS+1);
+    var lmBits=points*BPP;
+    return {N:N,COLS:COLS,scan:scan,marks:marks,MAE:MAE,segments:N*COLS,lenMm:lenMm,maxErr:maxErr,
+            lmBits:lmBits,ldBits:ldBits,totBits:lmBits+ldBits,points:points};
+  }
+
+  function computeBits(N){
+    // 曲線用の軽量版：MAE と L(M)/L(D|M)（ビット）をまとめて返す
+    var Sg=new Float32Array(N*FGX);
+    for(var i=0;i<N;i++){var v=N>1?i/(N-1):0.5;var fyG=v*(FGY-1);for(var gx=0;gx<FGX;gx++)Sg[i*FGX+gx]=fieldAt(gx,fyG);}
+    var sumErr=0, ldBits=0;
+    for(var gy=0;gy<FGY;gy++){
+      var y=gy/(FGY-1);var pos=y*(N-1);var i0=clamp(Math.floor(pos),0,N-2);var frac=pos-i0;
+      var b0=i0*FGX,b1=(i0+1)*FGX,rB=gy*FGX;
+      for(var gx2=0;gx2<FGX;gx2++){var hat=(1-frac)*Sg[b0+gx2]+frac*Sg[b1+gx2];var e=Math.abs(TF[rB+gx2]-hat);sumErr+=e;ldBits+=Math.log2(1+e/DELTA);}
+    }
+    var COLS=clamp(Math.round(N*1.4),20,180);
+    var lmBits=N*(COLS+1)*BPP;
+    return {mae:sumErr/(FGX*FGY), lmBits:lmBits, ldBits:ldBits, totBits:lmBits+ldBits};
+  }
+
+  /* ---------- 色補間 ---------- */
+  function hx(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];}
+  var AIc=hx(C.ai), BOc=hx(C.boku);
+  function scanColor(f,alpha){
+    var t=clamp((f+1)/2,0,1); // 0=谷(藍) 1=峰(墨)
+    var r=Math.round(AIc[0]+(BOc[0]-AIc[0])*t);
+    var g=Math.round(AIc[1]+(BOc[1]-AIc[1])*t);
+    var b=Math.round(AIc[2]+(BOc[2]-AIc[2])*t);
+    return 'rgba('+r+','+g+','+b+','+alpha+')';
+  }
+
+  /* ---------- キャンバス描画 ---------- */
+  function render(){
+    var G=computeGeom(curN); lastGeom=G;
+    ctx.clearRect(0,0,CW,CH);
+    // 背景の素地パネル
+    ctx.fillStyle='#101013';
+    ctx.fillRect(plotX0-1,plotY0-1,plotW+2,plotH+2);
+
+    // 素地（起伏の淡いブロック）
+    if(showGround){
+      var bx=54, by=44;
+      var wpx=plotW/bx, hpx=plotH/by;
+      for(var yy=0;yy<by;yy++){
+        for(var xx=0;xx<bx;xx++){
+          var f=fieldAt(((xx+0.5)/bx)*(FGX-1),((yy+0.5)/by)*(FGY-1));
+          var t=clamp((f+1)/2,0,1);
+          var l=10+t*16; // 明度
+          // 谷は藍寄り、峰は墨寄りの極淡いティント
+          var rr=Math.round(l+(f<0?6:0)+ (f>0? (BOc[0]-l)*0.10:0));
+          var gg=Math.round(l+2);
+          var bb=Math.round(l+(f<0?10:0));
+          ctx.fillStyle='rgb('+rr+','+gg+','+bb+')';
+          ctx.fillRect(plotX0+xx*wpx,plotY0+yy*hpx,wpx+0.6,hpx+0.6);
+        }
+      }
+    }
+
+    // クリップして経路を素地内に
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(plotX0,plotY0,plotW,plotH);
+    ctx.clip();
+
+    // 記譜（走査線）
+    ctx.lineWidth=curN>90?0.8:(curN>40?1.0:1.25);
+    ctx.lineJoin='round'; ctx.lineCap='round';
+    for(var i=0;i<G.scan.length;i++){
+      var sc=G.scan[i], p=sc.pts;
+      ctx.strokeStyle=scanColor(sc.mean,curN>100?0.72:0.86);
+      ctx.beginPath();
+      ctx.moveTo(p[0][0],p[0][1]);
+      for(var t2=1;t2<p.length;t2++)ctx.lineTo(p[t2][0],p[t2][1]);
+      ctx.stroke();
+    }
+
+    // 残余線（破線・かすれ）
+    if(showResid){
+      ctx.strokeStyle='rgba(107,102,96,0.9)';
+      ctx.lineWidth=1;
+      ctx.setLineDash([2.4,2.4]);
+      ctx.beginPath();
+      for(var mkI=0;mkI<G.marks.length;mkI++){
+        var mk=G.marks[mkI];
+        ctx.moveTo(mk[0],mk[1]); ctx.lineTo(mk[2],mk[3]);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+
+    // 枠
+    ctx.strokeStyle=C.line; ctx.lineWidth=1;
+    ctx.strokeRect(plotX0-0.5,plotY0-0.5,plotW+1,plotH+1);
+
+    // メタコメント（ファブヘッダ）
+    ctx.fillStyle=C.residue;
+    ctx.font='11px "SFMono-Regular",Menlo,monospace';
+    ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+    var residPct=(G.MAE/MAE0*100);
+    ctx.fillText('; residue-carve  ·  記述長のトレードオフ（MDL, 保存されない）', plotX0, 30);
+    ctx.fillStyle=C.muted;
+    ctx.fillText('; R='+curN+'  L(M)='+(G.lmBits/1000).toFixed(1)+'k  L(D|M)='+(G.ldBits/1000).toFixed(1)+'k  L='+(G.totBits/1000).toFixed(1)+'k bit  (min R*='+RstarN+')', plotX0, 48);
+    ctx.fillStyle=C.shu;
+    ctx.font='10px "SFMono-Regular",Menlo,monospace';
+    ctx.textAlign='right';
+    ctx.fillText('META-BED 200 × '+(PHYS_W*plotH/plotW).toFixed(0)+' mm（加工メタファ）', plotX1, 30);
+    ctx.textAlign='left';
+
+    // 機械原点
+    ctx.strokeStyle=C.shu; ctx.lineWidth=1.4;
+    ctx.beginPath();
+    ctx.moveTo(plotX0,plotY1-14); ctx.lineTo(plotX0,plotY1); ctx.lineTo(plotX0+14,plotY1);
+    ctx.stroke();
+    ctx.fillStyle=C.shu; ctx.font='9px "SFMono-Regular",Menlo,monospace';
+    ctx.fillText('0,0 origin', plotX0+4, plotY1+13);
+
+    // スケールバー 50mm
+    var sbLen=50/PHYS_W*plotW;
+    var sbx=plotX1-sbLen, sby=plotY1+11;
+    ctx.strokeStyle=C.muted; ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(sbx,sby); ctx.lineTo(sbx+sbLen,sby);
+    ctx.moveTo(sbx,sby-3); ctx.lineTo(sbx,sby+3);
+    ctx.moveTo(sbx+sbLen,sby-3); ctx.lineTo(sbx+sbLen,sby+3);
+    ctx.stroke();
+    ctx.fillStyle=C.muted; ctx.textAlign='right';
+    ctx.fillText('50 mm', sbx-6, sby+3);
+    ctx.textAlign='left';
+
+    updateMeters(G);
+  }
+
+  /* ---------- 計測パネル更新 ---------- */
+  var elLM=document.getElementById('art-mLM'), elLM2=document.getElementById('art-mLM2');
+  var elLD=document.getElementById('art-mLD'), elLD2=document.getElementById('art-mLD2');
+  var elTot=document.getElementById('art-mTot'), elTot2=document.getElementById('art-mTot2');
+  var elBody=document.getElementById('art-mBody'), elBody2=document.getElementById('art-mBody2');
+  var FEED=800; // mm/min（工具送り速度・機械時間の換算用）
+
+  function updateMeters(G){
+    var residPct=(G.MAE/MAE0)*100;
+    elLM.innerHTML=(G.lmBits/1000).toFixed(1)+' <small>k bit</small>';
+    elLM2.textContent='R '+curN+' 走査線 · 経路 ≈ '+Math.round(G.lenMm)+' mm';
+    elLD.innerHTML=(G.ldBits/1000).toFixed(1)+' <small>k bit</small>';
+    elLD2.textContent='MAE '+residPct.toFixed(1)+'% · 残余線 '+G.marks.length+' 本（書き出さない）';
+    elTot.innerHTML=(G.totBits/1000).toFixed(1)+' <small>k bit</small>';
+    var dMin=(G.totBits-minTotBits)/1000;
+    elTot2.textContent=(dMin<0.1?'最小 R*='+RstarN+' 近傍':'最小 R*='+RstarN+' より +'+dMin.toFixed(1)+' k bit');
+    var mt=G.lenMm/FEED;
+    elBody.innerHTML=mt.toFixed(1)+' <small>分</small>';
+    elBody2.textContent='@'+FEED+' mm/min · 摩耗 ∝ 経路 '+Math.round(G.lenMm)+' mm';
+    drawBar(G);
+    updateCurveDot(curN,G.totBits);
+  }
+
+  /* ---------- 記述長バー（L(M)＋L(D|M) を実ビットで積む・総和は一定でない） ---------- */
+  var barSvg=document.getElementById('art-bar');
+  function drawBar(G){
+    var barY=34,barH=24,x0=12,x1=308,ww=x1-x0;
+    // 目盛は maxTotBits（R=140 の総和）を全幅に対応させる
+    var lmW=ww*G.lmBits/maxTotBits;
+    var ldW=ww*G.ldBits/maxTotBits;
+    var totW=lmW+ldW;
+    var minW=ww*minTotBits/maxTotBits; // 最小 R* の総和位置
+    var s='';
+    // 目盛枠（全幅＝R=140 の総和）
+    s+='<rect x="'+x0+'" y="'+barY+'" width="'+ww+'" height="'+barH+'" fill="none" stroke="'+C.line+'"/>';
+    // L(M)（藍）
+    s+='<rect x="'+x0+'" y="'+barY+'" width="'+lmW.toFixed(1)+'" height="'+barH+'" fill="'+C.ai+'" opacity="0.6"/>';
+    // L(D|M)（残余色）
+    s+='<rect x="'+(x0+lmW).toFixed(1)+'" y="'+barY+'" width="'+ldW.toFixed(1)+'" height="'+barH+'" fill="'+C.residue+'" opacity="0.45"/>';
+    // 総和の右端
+    s+='<line x1="'+(x0+totW).toFixed(1)+'" y1="'+(barY-4)+'" x2="'+(x0+totW).toFixed(1)+'" y2="'+(barY+barH+4)+'" stroke="'+C.ink+'" stroke-width="1"/>';
+    // 最小 R* の総和位置（参照）
+    s+='<line x1="'+(x0+minW).toFixed(1)+'" y1="'+(barY-8)+'" x2="'+(x0+minW).toFixed(1)+'" y2="'+(barY+barH+8)+'" stroke="'+C.shu+'" stroke-width="1.1" stroke-dasharray="2 2"/>';
+    s+='<text x="'+(x0+minW).toFixed(1)+'" y="'+(barY-10)+'" fill="'+C.shu+'" font-size="8.5" font-family="monospace" text-anchor="middle">最小 R*='+RstarN+'</text>';
+    // ラベル
+    s+='<text x="'+x0+'" y="22" fill="'+C.ai+'" font-size="10" font-family="sans-serif">L(M) 記譜</text>';
+    s+='<text x="'+x1+'" y="22" fill="'+C.residue+'" font-size="10" font-family="sans-serif" text-anchor="end">L(D|M) 残余</text>';
+    s+='<text x="'+x0+'" y="'+(barY+barH+16)+'" fill="'+C.muted+'" font-size="8.5" font-family="monospace">0</text>';
+    s+='<text x="'+x1+'" y="'+(barY+barH+16)+'" fill="'+C.muted+'" font-size="8.5" font-family="monospace" text-anchor="end">総和 '+(G.totBits/1000).toFixed(1)+'k / 最大 '+(maxTotBits/1000).toFixed(0)+'k bit</text>';
+    barSvg.innerHTML=s;
+  }
+
+  /* ---------- 記述長曲線（L(M)↑・L(D|M)↓・総和 L の最小 R*） ---------- */
+  var curveSvg=document.getElementById('art-curve');
+  var curveData=[]; // [{N,lm,ld,tot}]
+  var cvW=320,cvH=150,cLx=40,cRx=290,cTy=14,cBy=118;
+  function buildCurve(){
+    curveData=[];
+    var Ns=[4,6,9,13,18,24,32,42,55,70,88,110,140];
+    var mx=1, mn=Infinity, rstar=Ns[0];
+    for(var i=0;i<Ns.length;i++){
+      var b=computeBits(Ns[i]);
+      curveData.push({N:Ns[i],lm:b.lmBits,ld:b.ldBits,tot:b.totBits});
+      if(b.totBits>mx)mx=b.totBits;
+      if(b.totBits<mn){mn=b.totBits;rstar=Ns[i];}
+    }
+    maxTotBits=mx; minTotBits=mn; RstarN=rstar;
+    floorLDbits=curveData[curveData.length-1].ld; // R=140 の残余ビット＝還元不能な床
+    drawCurveStatic();
+  }
+  function nx(N){return cLx+(N-4)/(140-4)*(cRx-cLx);}
+  // √スケール：底の最小と上の膨張を同時に見せる（軸ラベルに明記）
+  function ny(bits){var t=Math.sqrt(clamp(bits,0,maxTotBits))/Math.sqrt(maxTotBits);return cBy-t*(cBy-cTy);}
+  function path(key){var d='';for(var i=0;i<curveData.length;i++){d+=(i?'L':'M')+nx(curveData[i].N).toFixed(1)+' '+ny(curveData[i][key]).toFixed(1)+' ';}return d;}
+  function drawCurveStatic(){
+    var s='';
+    s+='<line x1="'+cLx+'" y1="'+cBy+'" x2="'+cRx+'" y2="'+cBy+'" stroke="'+C.line+'"/>';
+    s+='<line x1="'+cLx+'" y1="'+cTy+'" x2="'+cLx+'" y2="'+cBy+'" stroke="'+C.line+'"/>';
+    // 還元不能な床（L(D|M) の下限）
+    var fy=ny(floorLDbits);
+    s+='<line x1="'+cLx+'" y1="'+fy.toFixed(1)+'" x2="'+cRx+'" y2="'+fy.toFixed(1)+'" stroke="'+C.residue+'" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>';
+    s+='<text x="'+cRx+'" y="'+(fy-3).toFixed(1)+'" fill="'+C.residue+'" font-size="8" font-family="monospace" text-anchor="end">L(D|M) の床</text>';
+    // 3 本の曲線
+    s+='<path d="'+path('lm')+'" fill="none" stroke="'+C.ai+'" stroke-width="1.3" opacity="0.9"/>';       // L(M)↑
+    s+='<path d="'+path('ld')+'" fill="none" stroke="'+C.residue+'" stroke-width="1.3" opacity="0.9"/>';  // L(D|M)↓
+    s+='<path d="'+path('tot')+'" fill="none" stroke="'+C.shu+'" stroke-width="2"/>';                     // 総和 L
+    // 総和の最小 R*
+    var rx=nx(RstarN), ry=ny(minTotBits);
+    s+='<line x1="'+rx.toFixed(1)+'" y1="'+cTy+'" x2="'+rx.toFixed(1)+'" y2="'+cBy+'" stroke="'+C.shu+'" stroke-width="0.7" stroke-dasharray="1 3" opacity="0.6"/>';
+    s+='<circle cx="'+rx.toFixed(1)+'" cy="'+ry.toFixed(1)+'" r="3" fill="'+C.bg+'" stroke="'+C.shu+'" stroke-width="1.6"/>';
+    s+='<text x="'+rx.toFixed(1)+'" y="'+(cTy+2)+'" fill="'+C.shu+'" font-size="8.5" font-family="monospace" text-anchor="middle">R*='+RstarN+'</text>';
+    // 凡例
+    s+='<text x="'+(cLx+3)+'" y="'+(cTy+2)+'" fill="'+C.ai+'" font-size="8" font-family="monospace">L(M)↑</text>';
+    s+='<text x="'+(cLx+3)+'" y="'+(cTy+12)+'" fill="'+C.residue+'" font-size="8" font-family="monospace">L(D|M)↓</text>';
+    // 軸ラベル
+    s+='<text x="'+cLx+'" y="'+(cBy+13)+'" fill="'+C.muted+'" font-size="8.5" font-family="monospace">R=4</text>';
+    s+='<text x="'+cRx+'" y="'+(cBy+13)+'" fill="'+C.muted+'" font-size="8.5" font-family="monospace" text-anchor="end">140</text>';
+    s+='<text x="'+((cLx+cRx)/2)+'" y="'+(cBy+13)+'" fill="'+C.muted+'" font-size="8.5" font-family="sans-serif" text-anchor="middle">解像度 R →</text>';
+    s+='<text x="'+(cLx-3)+'" y="'+(cTy+4)+'" fill="'+C.muted+'" font-size="8" font-family="sans-serif" text-anchor="end" transform="rotate(-90 '+(cLx-3)+' '+(cTy+4)+')">ビット（√）</text>';
+    s+='<g id="art-curdot"></g>';
+    curveSvg.innerHTML=s;
+  }
+  function updateCurveDot(N,totBits){
+    var g=document.getElementById('art-curdot');
+    if(!g)return;
+    var x=nx(N), y=ny(totBits);
+    g.innerHTML='<line x1="'+x.toFixed(1)+'" y1="'+cTy+'" x2="'+x.toFixed(1)+'" y2="'+cBy+'" stroke="'+C.shu+'" stroke-width="0.8" opacity="0.4"/>'+
+      '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4" fill="'+C.bg+'" stroke="'+C.shu+'" stroke-width="2"/>'+
+      '<text x="'+x.toFixed(1)+'" y="'+(y-8).toFixed(1)+'" fill="'+C.shu+'" font-size="9" font-family="monospace" text-anchor="middle">'+(totBits/1000).toFixed(1)+'k bit</text>';
+  }
+
+  /* ---------- SVG 書き出し ---------- */
+  function buildSVG(){
+    var G=lastGeom||computeGeom(curN);
+    var residPct=(G.MAE/MAE0*100).toFixed(1);
+    var PH_mm=(PHYS_W*CH/CW).toFixed(1);
+    var head='<?xml version="1.0" encoding="UTF-8"?>\n';
+    head+='<svg xmlns="http://www.w3.org/2000/svg" width="'+PHYS_W+'mm" height="'+PH_mm+'mm" viewBox="0 0 '+CW+' '+CH+'">\n';
+    head+='<!-- residue-carve · 記譜（L(M)）のみを書き出す ／ 加工メタファの可視化\n';
+    head+='     これは実加工用の検証済みツールパスではない。加工可能性のメタファを可視化したものである。\n';
+    head+='     resolution R = '+curN+' scanlines\n';
+    head+='     L(M) notation = '+(G.lmBits/1000).toFixed(1)+' k bit / '+G.points+' points / '+G.segments+' segments\n';
+    head+='     L(D|M) residue = '+(G.ldBits/1000).toFixed(1)+' k bit（MAE '+residPct+' %, baseline R=2）\n';
+    head+='     L = L(M)+L(D|M) = '+(G.totBits/1000).toFixed(1)+' k bit  （最小は R*='+RstarN+' 近傍。保存されない＝トレードオフ。T2）\n';
+    head+='     残余 L(D|M) はこのファイルに含めない。書き出せばそれは残余ではなく新たな記譜になる（別の圧縮）。\n';
+    head+='     残余は 0 に達しない。最後のかすれは素材と身体という別コストへ配分される（T3）。 -->\n';
+    // 枠
+    var body='<rect x="'+(plotX0)+'" y="'+(plotY0)+'" width="'+plotW+'" height="'+plotH+'" fill="none" stroke="#888" stroke-width="0.4"/>\n';
+    // 記譜（実線）＝ 圧縮された部分のみ。残余は空隙として残す。
+    body+='<g id="notation" fill="none" stroke="#111" stroke-width="0.5" stroke-linejoin="round" stroke-linecap="round">\n';
+    for(var i=0;i<G.scan.length;i++){
+      var p=G.scan[i].pts, d='';
+      for(var t=0;t<p.length;t++)d+=(t?'L':'M')+p[t][0].toFixed(2)+' '+p[t][1].toFixed(2)+' ';
+      body+='  <path d="'+d.trim()+'"/>\n';
+    }
+    body+='</g>\n';
+    return head+body+'</svg>\n';
+  }
+  function downloadSVG(){
+    var svg=buildSVG();
+    var blob=new Blob([svg],{type:'image/svg+xml'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url; a.download='residue-carve_R'+curN+'_'+seed.toString(16)+'.svg';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},1500);
+  }
+
+  /* ---------- 素地の再構成 ---------- */
+  function reseed(s){
+    seed=s>>>0;
+    buildField(seed);
+    MAE0=computeBits(2).mae;
+    floorFrac=computeBits(140).mae/MAE0;
+    document.getElementById('art-seedlbl').textContent='seed 0x'+seed.toString(16);
+    buildCurve(); // ここで maxTotBits / minTotBits / RstarN / floorLDbits も確定
+    render();
+  }
+
+  /* ---------- イベント ---------- */
+  var raf=null;
+  function scheduleRender(){ if(raf)return; raf=requestAnimationFrame(function(){raf=null;render();}); }
+  var resInput=document.getElementById('art-res');
+  var rval=document.getElementById('art-rval');
+  resInput.addEventListener('input',function(){
+    curN=parseInt(this.value,10); rval.textContent=curN; scheduleRender();
+  });
+  document.getElementById('art-dl').addEventListener('click',downloadSVG);
+  document.getElementById('art-seedbtn').addEventListener('click',function(){
+    reseed((seed*1103515245+12345)>>>0 ^ (Date.now()&0xffff));
+  });
+  document.getElementById('art-ground').addEventListener('change',function(){showGround=this.checked;render();});
+  document.getElementById('art-resid').addEventListener('change',function(){showResid=this.checked;render();});
+
+  /* ---------- 初期化 ---------- */
+  reseed(seed);
+})();
+</script>
+
+</body>
+</html>

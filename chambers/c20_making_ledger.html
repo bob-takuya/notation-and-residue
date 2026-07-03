@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>制作台帳 — 自己エスノグラフィー計器</title>
+<style>
+  :root{
+    --bg:#0e0e10; --ink:#ece7db; --ai:#6f9fd8; --shu:#d95a3c;
+    --dim:#8a877e; --line:#2a2a2e; --panel:#151518; --panel2:#1b1b1f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased;
+    padding:env(safe-area-inset-top) 0 4rem 0;
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:1.1rem}
+  h1{font-size:1.15rem;font-weight:600;margin:0 0 .15rem;letter-spacing:.02em}
+  .sub{color:var(--dim);font-size:.78rem;margin:0 0 .1rem}
+  .proto{color:var(--shu);font-size:.72rem;margin:.15rem 0 1.2rem;letter-spacing:.02em}
+  section{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:.95rem 1rem; margin:0 0 .9rem;
+  }
+  .lbl{font-size:.72rem;color:var(--dim);letter-spacing:.06em;text-transform:none;margin:0 0 .5rem}
+  .lbl .cur{color:var(--ai)}
+  input[type=text],input[type=number]{
+    background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:7px;padding:.55rem .6rem;font-size:1rem;width:100%;
+    font-family:inherit;
+  }
+  input:focus{outline:none;border-color:var(--ai)}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:8px;color:var(--ink)}
+  .bigbtn{
+    width:100%;padding:1.1rem;font-size:1.15rem;font-weight:600;letter-spacing:.04em;
+    background:var(--panel2);border:1px solid var(--line);
+  }
+  .bigbtn.run{background:var(--shu);color:#fff;border-color:var(--shu)}
+  .clock{
+    font-variant-numeric:tabular-nums;font-size:2.6rem;font-weight:300;
+    letter-spacing:.02em;text-align:center;margin:.3rem 0 .1rem;
+  }
+  .clock.live{color:var(--ai)}
+  .split{display:flex;gap:.5rem;justify-content:center;font-size:.8rem;color:var(--dim);margin-bottom:.7rem}
+  .split b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+  .seg{display:flex;gap:.4rem;margin:.5rem 0}
+  .seg button{flex:1;padding:.7rem;font-size:.9rem;background:var(--panel2);border:1px solid var(--line);color:var(--dim)}
+  .seg button.on{background:var(--ai);color:#0e0e10;border-color:var(--ai);font-weight:600}
+  .rate{text-align:center;font-size:.8rem;color:var(--dim);margin-top:.5rem}
+  .rate b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .evgrid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+  .ev{padding:.9rem .5rem;background:var(--panel2);border:1px solid var(--line);text-align:center;line-height:1.25}
+  .ev .n{display:block;font-size:1.5rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .ev .t{display:block;font-size:.78rem;color:var(--dim)}
+  .ev .s{display:block;font-size:.62rem;color:#5c5a54;margin-top:.1rem}
+  .ev:active{background:#232329}
+  .ev.hasn .n{color:var(--shu)}
+  .proten{display:flex;align-items:center;gap:.8rem;justify-content:center}
+  .proten button{width:3rem;height:3rem;font-size:1.6rem;background:var(--panel2);border:1px solid var(--line);font-weight:300}
+  .proten .val{font-size:2.4rem;font-weight:300;font-variant-numeric:tabular-nums;min-width:2.6rem;text-align:center;color:var(--ai)}
+  .closerow{display:flex;gap:.6rem;margin-top:.2rem}
+  .closerow>div{flex:1}
+  .amort{display:flex;gap:.4rem}
+  .amort button{flex:1;padding:.55rem;font-size:.78rem;background:var(--panel2);border:1px solid var(--line);color:var(--dim);line-height:1.2}
+  .amort button.on{border-color:var(--ink);color:var(--ink);font-weight:600}
+  .commit{width:100%;padding:.85rem;margin-top:.7rem;background:var(--ink);color:#0e0e10;font-weight:600;font-size:.95rem}
+  .commit:disabled{opacity:.35;cursor:not-allowed}
+  table{width:100%;border-collapse:collapse;font-size:.72rem;font-variant-numeric:tabular-nums}
+  th,td{border-bottom:1px solid var(--line);padding:.35rem .3rem;text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;white-space:normal}
+  th{color:var(--dim);font-weight:500}
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .empty{color:#5c5a54;font-size:.8rem;text-align:center;padding:.6rem}
+  .exrow{display:flex;gap:.5rem;flex-wrap:wrap}
+  .exrow button{flex:1;min-width:9rem;padding:.7rem;font-size:.82rem;background:var(--panel2);border:1px solid var(--line)}
+  .danger{color:var(--shu);border-color:#3a2420 !important}
+  .mcost{font-size:.68rem;color:var(--dim);line-height:1.5;border-left:2px solid var(--shu);padding-left:.7rem}
+  .mcost b{color:var(--ink);font-weight:600}
+  footer{color:#5c5a54;font-size:.66rem;line-height:1.55;margin-top:1.4rem}
+  footer code{color:var(--dim)}
+  .hint{font-size:.68rem;color:#5c5a54;margin:.4rem 0 0;line-height:1.45}
+  .hint b{color:var(--ai);font-weight:600}
+  h2{font-size:.82rem;font-weight:600;margin:0 0 .6rem;color:var(--ink);letter-spacing:.03em}
+  .ai{color:var(--ai)} .shu{color:var(--shu)}
+</style>
+</head>
+<body>
+<a href="../index.html" style="position:fixed;top:10px;right:12px;z-index:99999;font:11px/1 -apple-system,'Hiragino Kaku Gothic ProN',sans-serif;letter-spacing:.14em;color:#8b857a;text-decoration:none;background:rgba(14,14,16,.72);border:1px solid rgba(139,133,122,.4);border-radius:2px;padding:6px 11px">▲ 記譜と残余へ</a>
+
+<div class="wrap">
+  <h1>制作台帳 <span style="color:var(--dim);font-weight:400">/ 自己エスノグラフィー計器</span></h1>
+  <p class="sub">記譜バイト L(M) ⇄ 身体秒（L(D|M) の吸収）を、制作の最中に一枚で記帳する</p>
+  <p class="proto">※ プロトタイプ。私秘な内省でなく、外部時計秒・手入力バイト・破断計数という公共的に読める量だけを記帳する計器です。効能は主張しません。</p>
+
+  <!-- 1. 現在の工程 -->
+  <section>
+    <h2>1 ｜ 現在の工程</h2>
+    <input type="text" id="procName" placeholder="工程名（例：脚部レーザー切り出し／現物合わせ）" autocomplete="off">
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="split">
+      <span>投資秒（記譜を生む）<b id="invS">0</b></span>
+      <span>吸収秒（穴を身体で埋める）<b id="absS">0</b></span>
+    </div>
+    <div class="seg" id="modeSeg">
+      <button data-mode="inv">投資中（記譜・コード）</button>
+      <button data-mode="abs" class="on">吸収中（現物合わせ）</button>
+    </div>
+    <button class="bigbtn" id="startBtn">工程を開始</button>
+    <p class="hint">開始/停止で身体秒を計上＝<b>L(D|M) 吸収の代理</b>。区間の性質を「投資／吸収」で切り替えると、<b>先に書けば身体は楽になるか</b>（two_currency D3）を後で検算できます。</p>
+  </section>
+
+  <!-- 2. イベント -->
+  <section>
+    <h2>2 ｜ イベント（ワンタップ記録）</h2>
+    <div class="evgrid">
+      <button class="ev" id="ev_break"   data-ev="破断"><span class="n">0</span><span class="t">破断</span><span class="s">板が折れた・ハトメが弾けた（物質へ着地）</span></button>
+      <button class="ev" id="ev_redo"    data-ev="やり直し"><span class="n">0</span><span class="t">やり直し</span><span class="s">手戻り</span></button>
+      <button class="ev" id="ev_rfi"     data-ev="自己RFI"><span class="n">0</span><span class="t">現場判断＝自己RFI</span><span class="s">自分に問い・自分で解決</span></button>
+      <button class="ev" id="ev_proten"  data-ev="未来把持崩落"><span class="n">0</span><span class="t">未来把持崩落</span><span class="s">次どうするか分からなくなった</span></button>
+    </div>
+    <p class="hint">各タップは時刻付きで記録。<b>破断</b>＝第三通貨（物質）、<b>自己RFI</b>＝発行者＝解決者が同一身体の記名残余（rfi_matrix D0 の対角）、<b>未来把持崩落</b>＝時間地平が閉じかけた瞬間（blank_phenomen D2）。</p>
+  </section>
+
+  <!-- 3. 未来把持残数 -->
+  <section>
+    <h2>3 ｜ 未来把持残数</h2>
+    <div class="proten">
+      <button id="protMinus">−</button>
+      <span class="val" id="protVal">0</span>
+      <button id="protPlus">＋</button>
+    </div>
+    <p class="hint">まだ選べる未確定の判断点の数（＝<b>これから何になりうるか</b>の開き）。制作が進むほど 0 へ落ちる<b>崩落曲線</b>を描くのが予測（blank_phenomen P1）。工程を閉じるとその時点の残数を台帳に刻みます。</p>
+  </section>
+
+  <!-- 4. 工程を閉じる -->
+  <section>
+    <h2>4 ｜ 工程を閉じる</h2>
+    <div class="closerow">
+      <div>
+        <div class="lbl">記譜バイト L(M)</div>
+        <input type="number" id="bytesIn" min="0" step="1" placeholder="この工程で書いた記述のバイト数" inputmode="numeric">
+      </div>
+    </div>
+    <div class="lbl" style="margin-top:.7rem">償却フラグ（この記述の身分）</div>
+    <div class="amort" id="amortSeg">
+      <button data-amort="1" class="on">資本＝再利用される（後日償却）</button>
+      <button data-amort="0">消耗＝一回限りで捨てる</button>
+    </div>
+    <div class="rate" id="rateOut">交換レート R＝吸収秒/バイト ＝ <b>—</b></div>
+    <button class="commit" id="commitBtn" disabled>停止して工程を台帳へ確定</button>
+    <p class="hint">確定すると総秒・投資/吸収秒・バイト・償却フラグ・イベント数・未来把持残数を一行に刻み、次の工程へ進みます。手入力バイトは <code>wc -c</code> や git diff で後から差し替え可。</p>
+  </section>
+
+  <!-- 5. 台帳 -->
+  <section>
+    <h2>5 ｜ 台帳</h2>
+    <div class="tblwrap">
+      <table id="ledger">
+        <thead><tr>
+          <th>工程</th><th>総秒</th><th>投資</th><th>吸収</th><th>バイト</th><th>償却</th><th>R(秒/B)</th><th>破断</th><th>やり直し</th><th>自RFI</th><th>崩落</th><th>把持残</th>
+        </tr></thead>
+        <tbody id="ledgerBody">
+          <tr><td colspan="12" class="empty">まだ工程がありません</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 6. エクスポート -->
+  <section>
+    <h2>6 ｜ エクスポート（外部通信なし・Blob）</h2>
+    <div class="exrow">
+      <button id="expProc">工程CSVを書き出す</button>
+      <button id="expEvent">イベントCSVを書き出す</button>
+      <button id="clearAll" class="danger">全消去</button>
+    </div>
+    <p class="hint">making_ledger.py に工程CSVを渡すと、レート分散・投資/吸収の負相関・償却率・崩落曲線・自己RFI集計を算出できます。データはこの端末のブラウザ内のみ（localStorage）に保存。</p>
+  </section>
+
+  <!-- 7. 測定コスト行 -->
+  <section>
+    <h2>7 ｜ 測定コスト行（M8：測定が残余を生む）</h2>
+    <p class="mcost" id="mcost"></p>
+  </section>
+
+  <footer>
+    理論母体：<code>two_currency.md</code>（記譜バイト⇄身体秒の二通貨・第三通貨＝破断物質・償却フラグ・投資/吸収の分離）／<code>blank_phenomen.md</code>（未来把持残数の崩落曲線 P1）／<code>rfi_matrix.md</code>（自己RFI＝発行者＝解決者が同一身体の対角残余）。<br>
+    この計器は制作会計の一次通貨（公共的に読める量）だけを扱い、疲労係数・確信度などの私秘な自己報告は載せません（two_currency 批判2・4 の緊縮）。プロトタイプであり、人間の反証実験の代替ではありません。個別値は「この制作でこう振れた」以上を主張しません。
+  </footer>
+</div>
+
+<script>
+"use strict";
+(function(){
+  const LS="making_ledger_v1";
+  const $=id=>document.getElementById(id);
+  const pad=n=>String(n).padStart(2,"0");
+  const fmt=s=>`${pad(Math.floor(s/3600))}:${pad(Math.floor(s/60)%60)}:${pad(Math.floor(s)%60)}`;
+
+  // ---- state ----
+  let st = load() || {
+    rows:[], events:[], protention:0,
+    // 現在の工程バッファ
+    cur:{running:false, name:"", mode:"abs", inv:0, abs:0, startedISO:null,
+         segStart:null, bytes:"", amort:1, ev:{破断:0,やり直し:0,自己RFI:0,未来把持崩落:0}}
+  };
+  // 後方互換
+  if(!st.cur) st.cur={running:false,name:"",mode:"abs",inv:0,abs:0,startedISO:null,segStart:null,bytes:"",amort:1,ev:{破断:0,やり直し:0,自己RFI:0,未来把持崩落:0}};
+
+  function save(){ try{localStorage.setItem(LS,JSON.stringify(st));}catch(e){} }
+  function load(){ try{return JSON.parse(localStorage.getItem(LS));}catch(e){return null;} }
+
+  // ---- タイマー ----
+  let raf=null;
+  function tick(){
+    if(st.cur.running && st.cur.segStart){
+      const now=Date.now();
+      const seg=(now-st.cur.segStart)/1000;
+      const inv = st.cur.inv + (st.cur.mode==="inv"?seg:0);
+      const abs = st.cur.abs + (st.cur.mode==="abs"?seg:0);
+      $("clock").textContent=fmt(inv+abs);
+      $("invS").textContent=Math.round(inv);
+      $("absS").textContent=Math.round(abs);
+      liveRate(abs);
+    }
+    raf=requestAnimationFrame(tick);
+  }
+  function accrue(){ // 現区間の秒を確定してバッファへ
+    if(st.cur.segStart){
+      const seg=(Date.now()-st.cur.segStart)/1000;
+      if(st.cur.mode==="inv") st.cur.inv+=seg; else st.cur.abs+=seg;
+      st.cur.segStart = st.cur.running ? Date.now() : null;
+    }
+  }
+  function liveRate(absNow){
+    const b=parseFloat(st.cur.bytes);
+    const a = absNow!=null?absNow:st.cur.abs;
+    if(b>0){ $("rateOut").innerHTML="交換レート R＝吸収秒/バイト ＝ <b>"+(a/b).toFixed(4)+"</b> 秒/B"; }
+    else { $("rateOut").innerHTML="交換レート R＝吸収秒/バイト ＝ <b>—</b>（バイト未入力）"; }
+  }
+
+  // ---- 開始/停止 ----
+  $("startBtn").addEventListener("click",()=>{
+    if(!st.cur.running){
+      st.cur.running=true;
+      if(!st.cur.startedISO) st.cur.startedISO=new Date().toISOString();
+      st.cur.segStart=Date.now();
+      st.cur.name=$("procName").value.trim();
+      $("startBtn").textContent="計時中… 一時停止";
+      $("startBtn").classList.add("run");
+      $("clock").classList.add("live");
+    } else {
+      accrue();
+      st.cur.running=false; st.cur.segStart=null;
+      $("startBtn").textContent="工程を再開";
+      $("startBtn").classList.remove("run");
+      $("clock").classList.remove("live");
+    }
+    render(); save();
+  });
+
+  // ---- モード切替 ----
+  $("modeSeg").addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b) return;
+    accrue();
+    st.cur.mode=b.dataset.mode;
+    [...$("modeSeg").children].forEach(x=>x.classList.toggle("on",x===b));
+    save();
+  });
+
+  // ---- イベント ----
+  document.querySelectorAll(".ev").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const k=btn.dataset.ev;
+      st.cur.ev[k]=(st.cur.ev[k]||0)+1;
+      st.events.push({t:new Date().toISOString(), proc:st.cur.name||$("procName").value.trim()||"(無名)", type:k, prot:st.protention});
+      render(); save();
+      btn.style.transform="scale(.96)"; setTimeout(()=>btn.style.transform="",90);
+    });
+  });
+
+  // ---- 未来把持残数 ----
+  $("protPlus").addEventListener("click",()=>{ st.protention++; render(); save(); });
+  $("protMinus").addEventListener("click",()=>{ st.protention=Math.max(0,st.protention-1); render(); save(); });
+
+  // ---- 償却フラグ ----
+  $("amortSeg").addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b) return;
+    st.cur.amort=parseInt(b.dataset.amort,10);
+    [...$("amortSeg").children].forEach(x=>x.classList.toggle("on",x===b));
+    save();
+  });
+
+  // ---- バイト入力 ----
+  $("bytesIn").addEventListener("input",()=>{ st.cur.bytes=$("bytesIn").value; liveRate(); updateCommit(); save(); });
+  $("procName").addEventListener("input",()=>{ st.cur.name=$("procName").value.trim(); });
+
+  function updateCommit(){
+    // 何か計時したか、またはイベントがあれば確定可
+    const hasTime = (st.cur.inv+st.cur.abs)>0 || st.cur.running;
+    const hasEv = Object.values(st.cur.ev).some(v=>v>0);
+    $("commitBtn").disabled = !(hasTime||hasEv);
+  }
+
+  // ---- 工程を確定 ----
+  $("commitBtn").addEventListener("click",()=>{
+    accrue();
+    st.cur.running=false; st.cur.segStart=null;
+    const inv=Math.round(st.cur.inv), abs=Math.round(st.cur.abs);
+    const b=parseFloat(st.cur.bytes); const bytes=isFinite(b)?b:0;
+    const row={
+      seq: st.rows.length+1,
+      name: st.cur.name || "(無名)",
+      startedISO: st.cur.startedISO || "",
+      closedISO: new Date().toISOString(),
+      total: inv+abs, inv, abs,
+      bytes, amort: st.cur.amort,
+      rate: bytes>0 ? +(abs/bytes).toFixed(4) : "",
+      ev:{...st.cur.ev},
+      protention: st.protention
+    };
+    st.rows.push(row);
+    // バッファをリセット（未来把持残数はプロジェクト横断なので保持）
+    st.cur={running:false,name:"",mode:"abs",inv:0,abs:0,startedISO:null,segStart:null,bytes:"",amort:1,ev:{破断:0,やり直し:0,自己RFI:0,未来把持崩落:0}};
+    $("procName").value=""; $("bytesIn").value="";
+    render(); save();
+  });
+
+  // ---- CSV ----
+  function q(v){ v=String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+  function download(name, text){
+    const blob=new Blob(["﻿"+text],{type:"text/csv;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a"); a.href=url; a.download=name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  $("expProc").addEventListener("click",()=>{
+    const head=["seq","工程","開始ISO","停止ISO","総秒","投資秒","吸収秒","記譜バイト","償却フラグ","R_秒perB","破断","やり直し","自己RFI","未来把持崩落","未来把持残数"];
+    const lines=[head.map(q).join(",")];
+    st.rows.forEach(r=>{
+      lines.push([r.seq,r.name,r.startedISO,r.closedISO,r.total,r.inv,r.abs,r.bytes,r.amort,r.rate,
+        r.ev.破断,r.ev.やり直し,r.ev.自己RFI,r.ev.未来把持崩落,r.protention].map(q).join(","));
+    });
+    // 測定コスト行（M8）をコメント末尾に付す
+    lines.push("");
+    lines.push(q("# 測定コスト行(M8): この計器の操作秒それ自体は台帳に載らない=測定の残余。捨てた次元: 疲労/確信度(私秘・非載)/工程内の秒の帰属は投資-吸収の二値のみ/バイトは手入力=真の差分でない/n=1でレートは率でなく単一軌道の記述。"));
+    download("making_ledger_工程_"+stamp()+".csv", lines.join("\n"));
+  });
+  $("expEvent").addEventListener("click",()=>{
+    const head=["時刻ISO","工程","種別","未来把持残数"];
+    const lines=[head.map(q).join(",")];
+    st.events.forEach(e=>lines.push([e.t,e.proc,e.type,e.prot].map(q).join(",")));
+    download("making_ledger_イベント_"+stamp()+".csv", lines.join("\n"));
+  });
+  function stamp(){ const d=new Date(); return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"_"+pad(d.getHours())+pad(d.getMinutes()); }
+
+  $("clearAll").addEventListener("click",()=>{
+    if(confirm("台帳・イベント・現在の工程・未来把持残数をすべて消去します。よろしいですか？")){
+      localStorage.removeItem(LS);
+      st={rows:[],events:[],protention:0,cur:{running:false,name:"",mode:"abs",inv:0,abs:0,startedISO:null,segStart:null,bytes:"",amort:1,ev:{破断:0,やり直し:0,自己RFI:0,未来把持崩落:0}}};
+      $("procName").value=""; $("bytesIn").value="";
+      render(); save();
+    }
+  });
+
+  // ---- 描画 ----
+  function render(){
+    // タイマー表示（停止中はバッファ値）
+    if(!st.cur.running){
+      $("clock").textContent=fmt(st.cur.inv+st.cur.abs);
+      $("invS").textContent=Math.round(st.cur.inv);
+      $("absS").textContent=Math.round(st.cur.abs);
+      liveRate();
+    }
+    // モード
+    [...$("modeSeg").children].forEach(x=>x.classList.toggle("on",x.dataset.mode===st.cur.mode));
+    // 償却
+    [...$("amortSeg").children].forEach(x=>x.classList.toggle("on",parseInt(x.dataset.amort,10)===st.cur.amort));
+    // 開始ボタン
+    if(st.cur.running){ $("startBtn").textContent="計時中… 一時停止"; $("startBtn").classList.add("run"); $("clock").classList.add("live"); }
+    else if(st.cur.inv+st.cur.abs>0){ $("startBtn").textContent="工程を再開"; $("startBtn").classList.remove("run"); $("clock").classList.remove("live"); }
+    else { $("startBtn").textContent="工程を開始"; $("startBtn").classList.remove("run"); $("clock").classList.remove("live"); }
+    // イベントカウント
+    document.querySelectorAll(".ev").forEach(btn=>{
+      const k=btn.dataset.ev, n=st.cur.ev[k]||0;
+      btn.querySelector(".n").textContent=n;
+      btn.classList.toggle("hasn",n>0);
+    });
+    // 未来把持
+    $("protVal").textContent=st.protention;
+    // バイト・工程名復元
+    if(document.activeElement!==$("bytesIn")) $("bytesIn").value=st.cur.bytes||"";
+    if(document.activeElement!==$("procName") && st.cur.name) $("procName").value=st.cur.name;
+    updateCommit();
+    // 台帳
+    const tb=$("ledgerBody");
+    if(st.rows.length===0){ tb.innerHTML='<tr><td colspan="12" class="empty">まだ工程がありません</td></tr>'; }
+    else{
+      tb.innerHTML=st.rows.map(r=>`<tr>
+        <td>${esc(r.name)}</td><td>${r.total}</td><td>${r.inv}</td><td>${r.abs}</td>
+        <td>${r.bytes}</td><td>${r.amort?'資':'消'}</td><td>${r.rate===""?'—':r.rate}</td>
+        <td>${r.ev.破断}</td><td>${r.ev.やり直し}</td><td>${r.ev.自己RFI}</td><td>${r.ev.未来把持崩落}</td><td>${r.protention}</td>
+      </tr>`).join("");
+    }
+    mcost();
+  }
+  function esc(s){ return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+  // ---- 測定コスト行 ----
+  function mcost(){
+    const nRows=st.rows.length, nEv=st.events.length;
+    // この計器自身のおおよその記述長（本ファイルの HTML+JS バイト）はビルド時固定値で近似
+    const selfB = 23500; // このファイルの概算バイト（自己言及の桁感）
+    const totalAbs = st.rows.reduce((s,r)=>s+r.abs,0);
+    const totalBytes = st.rows.reduce((s,r)=>s+(+r.bytes||0),0);
+    $("mcost").innerHTML =
+      `理論の自己適用として、この計測自体の記述長・前提・捨てた次元を記す。<br>`+
+      `・<b>計器の L(M)</b>：この計器 ≈ ${selfB.toLocaleString()}B（自己完結HTML）。記帳済み工程 ${nRows} 件・イベント ${nEv} 件・記譜バイト計 ${totalBytes.toLocaleString()}B・吸収秒計 ${totalAbs.toLocaleString()}s。<br>`+
+      `・<b>この計測が生む残余</b>：ボタンを押す/工程名を打つ秒それ自体は台帳に載らない（測定の身体秒＝不可視化される残余）。<br>`+
+      `・<b>捨てた次元</b>：(a) 疲労・確信度は私秘ゆえ非載（two_currency 批判2・4）。(b) 工程内の秒は「投資／吸収」の二値粗視化のみで、現物合わせとコード実行の混在区間は分解しない。(c) 記譜バイトは手入力＝真の git diff でなく自己申告。(d) 破断は計数のみで無駄材面積は未取得。(e) 未来把持残数は単一符号化者（本人）の一致率未検証。(f) n=1 ではレートは率でなく<b>単一軌道上の記述</b>にとどまる。`;
+  }
+
+  // 起動
+  render();
+  tick();
+  window.addEventListener("beforeunload",()=>{ accrue(); save(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>記譜と残余 — 圧縮と解凍</title>
+<meta name="description" content="卒業研究「記譜と残余」統合サイト。20のチャンバーを、降りる（解凍）と地図（圧縮）の二つの射影で。">
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --boku:#cfc8b8; --shu:#d95a3c; --residue:#6b6660;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  --mono:"SFMono-Regular",Menlo,"Courier New",monospace;
+  --sans:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+body{
+  font-family:var(--serif);line-height:1.9;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  font-feature-settings:"palt";
+}
+a{color:inherit}
+
+/* ============ 左の糸（解凍のモチーフ） ============ */
+.thread{
+  position:fixed;left:0;top:0;width:88px;height:100vh;
+  z-index:1;pointer-events:none;opacity:.9;
+}
+.thread svg{width:100%;height:100%;display:block}
+.thread .core{stroke:var(--ink);stroke-width:1.4;fill:none;opacity:.55}
+.thread .knot{fill:var(--ink);opacity:.7}
+.thread .fray{fill:none;stroke:var(--muted);stroke-width:1;opacity:.35;transition:opacity .6s}
+.thread .residue{stroke:var(--residue);stroke-dasharray:2 5;stroke-width:.9}
+@media (max-width:820px){ .thread{opacity:.28;width:52px} }
+
+/* ============ 上部：タイトルとトグル ============ */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:40;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:13px clamp(16px,3vw,34px);
+  background:linear-gradient(180deg,rgba(14,14,16,.94),rgba(14,14,16,.55) 72%,transparent);
+  font-family:var(--sans);
+}
+.brand{font-size:12px;letter-spacing:.26em;color:var(--muted)}
+.brand b{color:var(--ink);font-weight:400}
+.toggle{
+  display:inline-flex;border:1px solid rgba(139,133,122,.4);border-radius:2px;
+  overflow:hidden;font-size:11px;letter-spacing:.14em;
+}
+.toggle button{
+  background:transparent;border:0;color:var(--muted);cursor:pointer;
+  padding:7px 15px;font-family:var(--sans);letter-spacing:.14em;transition:.35s;
+}
+.toggle button[aria-pressed="true"]{background:rgba(236,231,219,.09);color:var(--ink)}
+.toggle button+button{border-left:1px solid rgba(139,133,122,.4)}
+.toggle .glyph{opacity:.6;margin-right:6px}
+
+/* ============ ページ本体レイアウト ============ */
+.stage{position:relative;z-index:2;padding-left:88px}
+@media (max-width:820px){ .stage{padding-left:0} }
+.wrap{max-width:860px;margin:0 auto;padding:0 clamp(18px,4vw,28px)}
+
+/* JSありのときのビュー切替。JSなしでは両方見える。 */
+body.js .view{display:none}
+body.js .view.active{display:block}
+
+/* ============ 降下：ヒーロー ============ */
+.hero{min-height:96vh;display:flex;flex-direction:column;justify-content:center;
+  padding:96px 0 48px;position:relative}
+.eyebrow{font-family:var(--sans);font-size:11px;letter-spacing:.34em;color:var(--muted);margin-bottom:30px}
+.hero .depthtag{color:var(--boku)}
+.sentence{
+  font-size:clamp(22px,4.6vw,42px);line-height:1.62;letter-spacing:.02em;
+  max-width:19em;margin:0;font-weight:400;
+}
+.sentence .lost{color:var(--residue)}
+.sentence .keep{color:var(--ink)}
+.hero .sub{margin-top:40px;max-width:34em;color:var(--muted);font-size:clamp(14px,2.2vw,16px);line-height:1.95}
+.hero .sub em{color:var(--boku);font-style:normal}
+.scrollcue{margin-top:56px;font-family:var(--sans);font-size:10.5px;letter-spacing:.28em;color:var(--muted);
+  display:flex;align-items:center;gap:12px}
+.scrollcue svg{width:14px;height:34px}
+
+/* ============ 深度セクション ============ */
+.layer{padding:70px 0 40px;border-top:1px solid rgba(139,133,122,.14);position:relative}
+.layer-head{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;margin-bottom:8px}
+.layer-mark{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--muted);
+  border:1px solid rgba(139,133,122,.35);border-radius:2px;padding:3px 9px}
+.layer-title{font-size:clamp(19px,3vw,25px);margin:0;font-weight:400;letter-spacing:.04em}
+.layer-desc{color:var(--muted);max-width:40em;font-size:15px;line-height:1.95;margin:14px 0 6px}
+.layer-desc b{color:var(--boku);font-weight:400}
+.axis-note{font-family:var(--sans);font-size:10px;letter-spacing:.22em;color:var(--residue);margin-top:6px}
+
+/* 圧縮度の視覚：セクションごとに横に広がる分岐線 */
+.branch{width:100%;height:36px;margin:22px 0 30px;opacity:.7}
+.branch path{fill:none;stroke:var(--muted);stroke-width:1;vector-effect:non-scaling-stroke}
+.branch .r{stroke:var(--residue);stroke-dasharray:2 4}
+
+/* ============ 命題（L1の三系譜見出し） ============ */
+.props{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:8px 0 34px}
+.prop{border-top:2px solid var(--muted);padding-top:12px}
+.prop.ai{border-color:var(--ai)} .prop.boku{border-color:var(--boku)} .prop.shu{border-color:var(--shu)}
+.prop h3{margin:0 0 6px;font-size:15px;font-weight:400;letter-spacing:.06em}
+.prop .g{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--muted)}
+.prop.ai .g{color:var(--ai)} .prop.boku .g{color:var(--boku)} .prop.shu .g{color:var(--shu)}
+.prop p{margin:6px 0 0;font-size:13px;color:var(--muted);line-height:1.85}
+@media (max-width:680px){ .props{grid-template-columns:1fr} }
+
+/* ============ カード群 ============ */
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:8px}
+@media (max-width:680px){ .cards{grid-template-columns:1fr} }
+.card{
+  display:block;text-decoration:none;color:inherit;position:relative;
+  border:1px solid rgba(139,133,122,.2);border-radius:3px;
+  padding:16px 18px 18px;background:rgba(255,255,255,.012);
+  transition:border-color .4s, background .4s, transform .4s;
+  overflow:hidden;
+}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--muted)}
+.card.ai::before{background:var(--ai)} .card.boku::before{background:var(--boku)} .card.shu::before{background:var(--shu)}
+.card.int::before{background:linear-gradient(var(--ai),var(--boku),var(--shu))}
+.card:hover,.card:focus-visible{border-color:rgba(236,231,219,.55);background:rgba(255,255,255,.03);transform:translateY(-2px);outline:none}
+.card:focus-visible{border-color:var(--ink)}
+.card .meta{display:flex;justify-content:space-between;align-items:baseline;
+  font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted);margin-bottom:9px}
+.card .fmt{color:var(--boku)}
+.card h4{margin:0 0 8px;font-size:16.5px;font-weight:400;letter-spacing:.03em;line-height:1.5}
+.card .line{margin:0;font-size:13px;color:#c4bdaf;line-height:1.8}
+.card .res{margin:11px 0 0;padding-top:9px;border-top:1px dashed rgba(107,102,96,.55);
+  font-size:11.5px;color:var(--residue);line-height:1.7;font-family:var(--sans);letter-spacing:.02em}
+.card .res b{color:var(--muted);font-weight:400;letter-spacing:.14em;font-size:9.5px;margin-right:6px}
+
+/* ============ 種の畑（L4） ============ */
+.seedbed{margin:34px 0 0;padding:22px 0 0;border-top:1px dashed rgba(107,102,96,.5)}
+.seedbed h4{font-family:var(--sans);font-size:11px;letter-spacing:.24em;color:var(--muted);font-weight:400;margin:0 0 14px}
+.seeds{display:flex;flex-wrap:wrap;gap:9px}
+.seed{font-family:var(--mono);font-size:11px;color:var(--residue);border:1px solid rgba(107,102,96,.4);
+  border-radius:2px;padding:5px 10px;letter-spacing:.02em}
+
+/* ============ 地図（圧縮の俯瞰） ============ */
+.mapview{padding:104px 0 90px}
+.map-intro{max-width:44em;margin:0 auto 8px;text-align:center}
+.map-intro h2{font-size:clamp(19px,3vw,24px);font-weight:400;letter-spacing:.06em;margin:0 0 10px}
+.map-intro p{color:var(--muted);font-size:14px;line-height:1.9;margin:0}
+.map-legend{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;margin:18px 0 6px;
+  font-family:var(--sans);font-size:10.5px;letter-spacing:.16em;color:var(--muted)}
+.map-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.map-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:14px;
+  border:1px solid rgba(139,133,122,.16);border-radius:4px;background:rgba(255,255,255,.01)}
+.map-svg{display:block;min-width:720px;width:100%;height:auto}
+.map-svg .row-line{stroke:rgba(139,133,122,.14);stroke-width:1}
+.map-svg .row-label{fill:var(--muted);font-family:var(--mono);font-size:11px;letter-spacing:.1em}
+.map-svg .row-sub{fill:var(--residue);font-family:var(--sans);font-size:8.5px;letter-spacing:.14em}
+.map-svg .yaxis{fill:var(--residue);font-family:var(--sans);font-size:9px;letter-spacing:.2em}
+.node{cursor:pointer}
+.node circle{transition:r .3s, stroke-width .3s}
+.node .lbl{fill:var(--muted);font-family:var(--sans);font-size:10px;letter-spacing:.04em;text-anchor:middle}
+.node:hover circle,.node:focus-visible circle{stroke-width:2.4}
+.node:hover .lbl,.node:focus-visible .lbl{fill:var(--ink)}
+.node:focus-visible{outline:none}
+.map-foot{text-align:center;color:var(--residue);font-family:var(--sans);font-size:10.5px;letter-spacing:.16em;margin-top:16px}
+
+/* ============ 再帰の結び（最下部） ============ */
+.knot-close{padding:96px 0 70px;border-top:1px solid rgba(139,133,122,.14);text-align:center}
+.knot-close svg{width:120px;height:120px;margin:0 auto 18px;display:block}
+.knot-close .kp{fill:none;stroke:var(--muted);stroke-width:1.1;vector-effect:non-scaling-stroke}
+.knot-close .kr{stroke:var(--residue);stroke-dasharray:2 4}
+.knot-close p{max-width:30em;margin:0 auto 8px;color:var(--muted);font-size:clamp(15px,2.4vw,18px);line-height:1.95}
+.knot-close p em{color:var(--boku);font-style:normal}
+.knot-close .m8{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--residue);margin-bottom:22px}
+.backtop{display:inline-block;margin-top:26px;font-family:var(--sans);font-size:11px;letter-spacing:.2em;
+  color:var(--muted);text-decoration:none;border:1px solid rgba(139,133,122,.4);border-radius:2px;padding:9px 18px;transition:.35s}
+.backtop:hover{color:var(--ink);border-color:var(--ink)}
+
+.footer{padding:26px 0 60px;text-align:center;color:var(--residue);font-family:var(--sans);
+  font-size:10px;letter-spacing:.2em}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .card{transition:none}
+  .thread .fray{transition:none}
+}
+/* JSなしの案内 */
+.nojs-note{max-width:44em;margin:0 auto;padding:10px 0;color:var(--residue);
+  font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-align:center}
+body.js .nojs-note{display:none}
+</style>
+</head>
+<body id="top">
+
+<!-- ===== 左：上端で結ばれ、降りるほどほどける一本の糸 ===== -->
+<div class="thread" aria-hidden="true">
+  <svg viewBox="0 0 80 1000" preserveAspectRatio="none">
+    <circle class="knot" cx="40" cy="12" r="4"/>
+    <!-- 固く結ばれた芯 -->
+    <path class="core" d="M40,10 C40,70 40,110 40,150"/>
+    <!-- 降りるほど解ける束 -->
+    <g class="fray-core">
+      <path class="fray" d="M40,150 C40,320 34,520 30,1000"/>
+      <path class="fray" d="M40,150 C42,340 50,540 54,1000"/>
+      <path class="fray" d="M40,150 C40,360 42,600 41,1000"/>
+      <path class="fray" d="M40,155 C36,380 22,640 14,1000"/>
+      <path class="fray" d="M40,155 C46,360 62,620 70,1000"/>
+    </g>
+    <!-- かすれ・破線で残余 -->
+    <g class="fray-res">
+      <path class="fray residue" d="M40,160 C38,420 30,700 22,1000"/>
+      <path class="fray residue" d="M40,160 C44,420 56,700 64,1000"/>
+      <path class="fray residue" d="M40,170 C40,500 48,760 50,1000"/>
+    </g>
+  </svg>
+</div>
+
+<!-- ===== 上部バー：タイトル＋二射影トグル ===== -->
+<header class="topbar">
+  <div class="brand"><b>記譜と残余</b>　卒業研究</div>
+  <nav class="toggle" aria-label="二つの射影を切替">
+    <button id="tab-descend" aria-controls="view-descend" aria-pressed="true"><span class="glyph">↓</span>降りる</button>
+    <button id="tab-map" aria-controls="view-map" aria-pressed="false"><span class="glyph">▦</span>地図</button>
+  </nav>
+</header>
+
+<div class="stage">
+
+<p class="nojs-note">二つの射影（降りる／地図）は下に続けて置かれています。切替はJavaScriptによる付加です。</p>
+
+<!-- ==================================================================== -->
+<!-- 射影①：降りる ＝ 解凍。最上部は最も圧縮された一点。降りるほど分岐する。 -->
+<!-- ==================================================================== -->
+<main id="view-descend" class="view active" aria-label="降りる — 解凍のビュー">
+<div class="wrap">
+
+  <!-- L0：最圧縮・外観 -->
+  <section class="hero">
+    <p class="eyebrow"><span class="depthtag">L0</span></p>
+    <p class="sentence">
+      情報を構造化するとき、<span class="keep">記述されなかったもの</span>は消えず、
+      <span class="keep">担い手</span>を替えて<span class="lost">残る</span>。
+    </p>
+    <p class="sub">
+      降りるほどに束はほどけ、<em>L1</em>で三つに割れ、<em>L4</em>で個々の思考へ発散する。各層は下へ行くほど分岐し、横へ広がる。
+    </p>
+    <div class="scrollcue" aria-hidden="true">
+      <svg viewBox="0 0 14 34"><path d="M7,1 V27" stroke="#8b857a" fill="none"/><path d="M2,22 L7,30 L12,22" stroke="#8b857a" fill="none"/></svg>
+      降りる
+    </div>
+  </section>
+
+  <!-- L0 のチャンバー -->
+  <section class="layer" id="L0" data-depth="0">
+    <div class="layer-head">
+      <span class="layer-mark">L0</span>
+      <h2 class="layer-title">外観 — まだすべてが畳まれている</h2>
+    </div>
+    <p class="layer-desc">サイト自身の仕掛けの扉と、研究全体の一文。<b>圧縮には復元器が要る（T1）</b>。この二枚が最も外側の殻である。</p>
+    <div class="cards">
+      <a class="card int" href="./chambers/c00_decoder.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">メタ概念</span><span>c00 · 統合 · L0</span></div>
+        <h4>デコーダの扉</h4>
+        <p class="line">「読むあなたが復元器＝デコーダだ」——サイト自身の仕掛けの扉。</p>
+        <p class="res"><b>残余</b>装置が勝手に解く／あなたの関与こそ図に載らない残余。</p>
+      </a>
+      <a class="card int" href="./chambers/c01_hero.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">ヒーロー</span><span>c01 · 統合 · L0</span></div>
+        <h4>一文 — 保存則</h4>
+        <p class="line">研究全体の一文＝保存則。三命題へ解凍する。</p>
+        <p class="res"><b>残余</b>一文の簡潔さは、読み手の厚みの関数である。</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- L1：三命題・三系譜 -->
+  <section class="layer" id="L1" data-depth="1">
+    <div class="layer-head">
+      <span class="layer-mark">L1</span>
+      <h2 class="layer-title">三つに割れる — 命題と系譜</h2>
+    </div>
+    <p class="layer-desc">一文は三つの命題へ、そして三つの系譜——<b>藍＝情報・計算／墨＝記譜・テキスト・哲学／朱＝建築・物質・政治</b>——へ分かれる。</p>
+    <svg class="branch" viewBox="0 0 800 36" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M400,0 C400,18 200,18 120,36"/><path d="M400,0 C400,18 400,18 400,36"/>
+      <path d="M400,0 C400,18 600,18 680,36"/><path class="r" d="M400,4 C400,20 480,26 560,36"/>
+    </svg>
+    <div class="props">
+      <div class="prop ai"><span class="g">T1 ／ 藍</span><h3>圧縮とデコーダ</h3><p>圧縮には復元器が要る。</p></div>
+      <div class="prop boku"><span class="g">T2 ／ 墨</span><h3>記述長の保存則</h3><p>作業仮説・会計恒等式。</p></div>
+      <div class="prop shu"><span class="g">T3 ／ 朱</span><h3>配分の政治</h3><p>誰が・どの身体が残余を引き受けるか。</p></div>
+    </div>
+    <div class="cards">
+      <a class="card boku" href="./chambers/c03_conservation.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">フロー図</span><span>c03 · 墨 · L1</span></div>
+        <h4>会計恒等式 T2</h4>
+        <p class="line">抽象記譜から現場へ残余が流れる（平文 154B → g-code raw 96,616B）。</p>
+        <p class="res"><b>残余</b>下流へ委ねた分の顕在化。</p>
+      </a>
+      <a class="card int" href="./chambers/c02_timeline.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">年表</span><span>c02 · 統合 · L1</span></div>
+        <h4>三系譜を編む</h4>
+        <p class="line">藍墨朱を1950s〜2020sで編む（問いの再帰 I/II/III・敗れた形式化 Cyc）。</p>
+        <p class="res"><b>残余</b>測定不能な、敗れた形式化。</p>
+      </a>
+      <a class="card int" href="./chambers/c15_kagome.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">織物図</span><span>c15 · 統合 · L1</span></div>
+        <h4>三系譜が布を織る</h4>
+        <p class="line">三系譜が交差して布を織る（ゼンパー被覆理論・ほつれる糸）。</p>
+        <p class="res"><b>残余</b>無理な綜合への留保。</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- L2：問いの器官・実測 -->
+  <section class="layer" id="L2" data-depth="2">
+    <div class="layer-head">
+      <span class="layer-mark">L2</span>
+      <h2 class="layer-title">器官がひらく — 問いと実測</h2>
+    </div>
+    <p class="layer-desc">命題は観測可能な問い <b>RQ1 記譜密度／RQ2 残余の実測／RQ3 空白／RQ4 スキーマの政治／RQ5 対照実験</b> へ。ここで負の定義が正の観測量に変わる（M1）。</p>
+    <svg class="branch" viewBox="0 0 800 36" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M320,0 C320,16 120,20 90,36"/><path d="M360,0 C360,16 300,22 300,36"/>
+      <path d="M400,0 C400,16 440,22 460,36"/><path d="M440,0 C440,16 620,20 640,36"/>
+      <path class="r" d="M400,4 C400,20 720,26 740,36"/>
+    </svg>
+    <div class="cards">
+      <a class="card int" href="./chambers/c04_rqmatrix.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">行列</span><span>c04 · 統合 · L2</span></div>
+        <h4>RQ 行列</h4>
+        <p class="line">RQ1–5を［問い／方法／空白／難所／出口］で。朱は目盛りを拒む。</p>
+        <p class="res"><b>残余</b>RQ3・RQ4＝計量へ回収されない領分。</p>
+      </a>
+      <a class="card int" href="./chambers/c05_constellation.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">星座</span><span>c05 · 統合 · L2</span></div>
+        <h4>九つの星 M1–M9</h4>
+        <p class="line">束ねた9つのメタテーマ M1–M9。</p>
+        <p class="res"><b>残余</b>星座が自己投影である疑い。</p>
+      </a>
+      <a class="card ai" href="./chambers/c06_schema_evo.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">定量グラフ</span><span>c06 · 藍 · L2</span></div>
+        <h4>スキーマの世代</h4>
+        <p class="line">IFC三世代 ENTITY 653→776→876、IfcRel* の二相運動。</p>
+        <p class="res"><b>残余</b>n=3 の帰納の限界。</p>
+      </a>
+      <a class="card ai" href="./chambers/c07_rosetta.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">定量グラフ</span><span>c07 · 藍 · L2</span></div>
+        <h4>ロゼッタ — 同じ壁を六形式で</h4>
+        <p class="line">同一の壁を6形式で。L(M) が gzip で約1.2桁ぶれる。</p>
+        <p class="res"><b>残余</b>g-code raw の突出＝下流へ委ねた残余。</p>
+      </a>
+      <a class="card boku" href="./chambers/c16_density.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">スペクトル図</span><span>c16 · 墨 · L2</span></div>
+        <h4>記譜密度のスペクトル</h4>
+        <p class="line">グッドマン記譜密度、充満的↔分節的の平面。</p>
+        <p class="res"><b>残余</b>二分法の破れ目。</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- L3：制度・配分の政治 -->
+  <section class="layer" id="L3" data-depth="3">
+    <div class="layer-head">
+      <span class="layer-mark">L3</span>
+      <h2 class="layer-title">配分の政治 — 誰が残余を引き受けるか</h2>
+    </div>
+    <p class="layer-desc">実測は制度に触れる。<b>受け皿の沈降（M7）</b>、可読化する国家（M5）。ここで残余は身体と制度へ分配される。</p>
+    <svg class="branch" viewBox="0 0 800 36" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M340,0 C340,16 260,22 240,36"/><path d="M420,0 C420,16 560,22 580,36"/>
+      <path class="r" d="M420,2 C420,20 760,26 780,36"/>
+    </svg>
+    <div class="cards">
+      <a class="card int" href="./chambers/c08_diverge_heat.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">ヒートマップ</span><span>c08 · 統合 · L3</span></div>
+        <h4>発散のヒートマップ</h4>
+        <p class="line">6クラスタ×10フレーム＝60セルの発散（大胆さの順序尺度）。</p>
+        <p class="res"><b>残余</b>穏当≠未記述。</p>
+      </a>
+      <a class="card shu" href="./chambers/c13_proxy.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">概念図</span><span>c13 · 朱 · L3</span></div>
+        <h4>Proxy — 席の無い部材</h4>
+        <p class="line">IfcBuildingElementProxy＝席の無い部材が落ちる「その他箱」。</p>
+        <p class="res"><b>残余</b>席を誰が決めるか／受け皿の沈降。</p>
+      </a>
+      <a class="card shu" href="./chambers/c17_bim_radar.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">レーダー</span><span>c17 · 朱 · L3</span></div>
+        <h4>BIM規格のレーダー</h4>
+        <p class="line">6か国のBIM規格を6軸で。軸を変えると序列が変わる。</p>
+        <p class="res"><b>残余</b>比較の軸選びが結論を作る。</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- L4：残余の底・最も発散・個々の思考 -->
+  <section class="layer" id="L4" data-depth="4">
+    <div class="layer-head">
+      <span class="layer-mark">L4</span>
+      <h2 class="layer-title">残余の底 — 個々の思考へ発散する</h2>
+    </div>
+    <p class="layer-desc">最も解けきった層。ひとつひとつが個別の身体を持つ思考であり、記譜へ回収されない痕跡である。束はここで最大に広がる。</p>
+    <svg class="branch" viewBox="0 0 800 36" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M400,0 C400,14 120,22 70,36"/><path d="M400,0 C400,14 260,24 220,36"/>
+      <path d="M400,0 C400,14 380,26 360,36"/><path d="M400,0 C400,14 500,26 520,36"/>
+      <path class="r" d="M400,2 C400,18 640,26 660,36"/><path class="r" d="M400,2 C400,18 780,26 790,36"/>
+    </svg>
+    <div class="cards">
+      <a class="card boku" href="./chambers/c09_blank.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">詩的視覚</span><span>c09 · 墨 · L4</span></div>
+        <h4>空白 — 返事をしない光</h4>
+        <p class="line">RQ3の空白＝返事をしない光。図と地の反転 canvas。</p>
+        <p class="res"><b>残余</b>描けるのは痕跡だけ。</p>
+      </a>
+      <a class="card ai" href="./chambers/c10_paper.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">論文体</span><span>c10 · 藍 · L4</span></div>
+        <h4>保存則の定式化</h4>
+        <p class="line">保存則の厳密な定式化（定義／T2／デコーダ補題／限界）。</p>
+        <p class="res"><b>残余</b>デコーダ選択＝Rec-cost の交絡。</p>
+      </a>
+      <a class="card shu" href="./chambers/c11_fab_carve.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">デジファブ生成</span><span>c11 · 朱 · L4</span></div>
+        <h4>彫成 — 残余が軌跡になる</h4>
+        <p class="line">スキーマ解像度を上げると残余が軌跡になる（SVG DL可）。</p>
+        <p class="res"><b>残余</b>顕在化した稠密な軌跡。</p>
+      </a>
+      <a class="card boku" href="./chambers/c12_fab_homeotic.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">生成</span><span>c12 · 墨 · L4</span></div>
+        <h4>ホメオティック変異</h4>
+        <p class="line">分類の木がホメオティック変異でグラフへ壊れる（DL可）。</p>
+        <p class="res"><b>残余</b>生物比喩の飛躍を自己批判。</p>
+      </a>
+      <a class="card shu" href="./chambers/c14_cut.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">インタラクティブ</span><span>c14 · 朱 · L4</span></div>
+        <h4>切断 — 配分の作者性</h4>
+        <p class="line">切断点のドラッグ＝残余配分の作者性。可動域は制度が縛る。</p>
+        <p class="res"><b>残余</b>個人は本当に自由に切れるか。</p>
+      </a>
+      <a class="card int" href="./chambers/c18_network.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">ネットワーク</span><span>c18 · 統合 · L4</span></div>
+        <h4>主張ネットワーク v2.1</h4>
+        <p class="line">1656ノード・3798エッジの自己検証装置。</p>
+        <p class="res"><b>残余</b>ノード数の増加そのものが、まだ記述されていない主張の指標。</p>
+      </a>
+      <a class="card int" href="./chambers/c19_pyramid60.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">60セル行列</span><span>c19 · 統合 · L4</span></div>
+        <h4>発散の全景</h4>
+        <p class="line">発散の全景を60セルに畳む。</p>
+        <p class="res"><b>残余</b>60セルに畳む操作が切り落とした、個々の差異。</p>
+      </a>
+    </div>
+
+    <!-- 種の畑：未来の実験 -->
+    <div class="seedbed">
+      <h4>種の畑 — まだ記譜されない発散の頂点（未来の実験）</h4>
+      <div class="seeds">
+        <span class="seed">Rec-cost：復号者の再構成コスト差</span>
+        <span class="seed">規則 対 基準（Kaplow）</span>
+        <span class="seed">RFI隣接行列で担い手分布</span>
+        <span class="seed">記譜バイト ⇄ 身体秒（二通貨）</span>
+        <span class="seed">折りロゼッタ（剛体折紙）</span>
+        <span class="seed">下流投棄・第四命題 T4</span>
+        <span class="seed">不完備契約の残余コントロール権（Hart-Moore）</span>
+        <span class="seed">OHCO自壊の定量化</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 応用の地層：種が批判の往復を経て道具へ発芽する（発散二波の集約） -->
+  <section class="layer" id="APP" data-depth="4">
+    <div class="layer-head">
+      <span class="layer-mark">応用</span>
+      <h2 class="layer-title">応用の地層 — 種が道具になる</h2>
+    </div>
+    <p class="layer-desc">底に撒かれた種（未来の実験）は、第二の降下＝<b>深化の勾配</b>（深化→接続→解釈→精緻化）と批判の往復を経て、<b>理論を測る道具</b>へ発芽した。残余を測る計測系・誰が引き受けるかの担い手・配分を語る理論枠、その三軸と現象学の柱を一望する。全道具は「測定コスト行」（測定自体が生む残余）を持つ。</p>
+    <svg class="branch" viewBox="0 0 800 36" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M120,36 C120,18 380,18 400,0"/><path d="M400,36 C400,18 400,10 400,0"/>
+      <path d="M680,36 C680,18 420,18 400,0"/><path class="r" d="M560,36 C560,20 440,10 400,0"/>
+    </svg>
+    <div class="cards">
+      <a class="card int" href="./chambers/c21_applications.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">応用の地層</span><span>c21 · 統合 · 応用</span></div>
+        <h4>理論を測る道具（9つ）</h4>
+        <p class="line">技術5・設計2・制作2の応用と、三軸（計測系／担い手／理論枠）＋現象学の柱＋制作の背骨の一望図。</p>
+        <p class="res"><b>残余</b>全道具に測定コスト行（M8）＝測定自体が生む残余。</p>
+      </a>
+      <a class="card shu" href="./chambers/c20_making_ledger.html" target="_blank" rel="noopener">
+        <div class="meta"><span class="fmt">計器（動く）</span><span>c20 · 朱 · 応用</span></div>
+        <h4>制作台帳 — 一人称の計器</h4>
+        <p class="line">身体秒・破断・未来把持崩落を制作中に記録しCSV出力。ブラウザでそのまま動く。</p>
+        <p class="res"><b>残余</b>n=1の私秘性を、公共に読める通貨へ翻訳する。</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- 再帰の結び：デコーダの円環を閉じる -->
+  <section class="knot-close">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <!-- 上で結ばれ、降りて解け、また上へ折り返す環 -->
+      <path class="kp" d="M60,14 C60,40 60,52 60,60"/>
+      <path class="kp" d="M60,60 C40,78 30,96 44,108 C58,118 66,100 60,84 C56,72 74,66 84,80 C92,92 78,104 66,100"/>
+      <path class="kr" d="M60,60 C80,78 90,96 76,108"/>
+      <path class="kr" d="M60,60 C60,84 44,96 40,106"/>
+      <circle class="knot" cx="60" cy="12" r="3.5" fill="#8b857a"/>
+      <path class="kp" d="M60,84 C60,60 60,40 60,16" stroke-dasharray="2 4"/>
+    </svg>
+    <p class="m8">M8 — 測定が残余を生む（理論の自己適用）</p>
+    <p>このサイト自身も、研究を一つのschemaへ<em>圧縮</em>した。</p>
+    <p>ここに収まらなかったものこそ、<em>あなたが持ち帰る残余</em>だ。</p>
+    <a class="backtop" href="#top">最上部へ折り返す — 円環を閉じる ↑</a>
+  </section>
+
+</div>
+</main>
+
+<!-- ==================================================================== -->
+<!-- 射影②：地図 ＝ 圧縮。全20チャンバーを深度×系譜で一画面に畳む。 -->
+<!-- ==================================================================== -->
+<section id="view-map" class="view mapview" aria-label="地図 — 圧縮のビュー">
+<div class="wrap">
+  <div class="map-intro">
+    <h2>地図 — 全チャンバーを一画面に畳む</h2>
+    <p>縦軸＝深度（上ほど外観・圧縮／下ほど残余・個）。横位置と色＝系譜（藍・墨・朱）。降りるほど布は横へ広がる。各点をクリックしてチャンバーへ。</p>
+  </div>
+  <div class="map-legend">
+    <span><i style="background:#6f9fd8"></i>藍 情報・計算</span>
+    <span><i style="background:#cfc8b8"></i>墨 記譜・哲学</span>
+    <span><i style="background:#d95a3c"></i>朱 建築・政治</span>
+    <span><i style="background:linear-gradient(90deg,#6f9fd8,#cfc8b8,#d95a3c)"></i>統合</span>
+  </div>
+
+  <div class="map-scroll">
+  <svg class="map-svg" viewBox="0 0 1000 760" role="group" aria-label="22チャンバーの深度×系譜マップ">
+    <!-- 縦軸ラベル -->
+    <text class="yaxis" x="18" y="60" transform="rotate(-90 18,60)">外観 · 圧縮</text>
+    <text class="yaxis" x="18" y="650" transform="rotate(-90 18,650)">残余 · 個</text>
+
+    <!-- 各深度の行 -->
+    <g>
+      <line class="row-line" x1="70" y1="90"  x2="960" y2="90"/>
+      <line class="row-line" x1="70" y1="220" x2="960" y2="220"/>
+      <line class="row-line" x1="70" y1="350" x2="960" y2="350"/>
+      <line class="row-line" x1="70" y1="480" x2="960" y2="480"/>
+      <line class="row-line" x1="70" y1="610" x2="960" y2="610"/>
+      <text class="row-label" x="70" y="55">L0</text><text class="row-sub" x="98" y="55">外観・一文</text>
+      <text class="row-label" x="70" y="180">L1</text><text class="row-sub" x="98" y="180">命題・系譜</text>
+      <text class="row-label" x="70" y="310">L2</text><text class="row-sub" x="98" y="310">問い・実測</text>
+      <text class="row-label" x="70" y="440">L3</text><text class="row-sub" x="98" y="440">配分の政治</text>
+      <text class="row-label" x="70" y="570">L4</text><text class="row-sub" x="98" y="570">残余の底</text>
+    </g>
+
+    <!-- ノード：a要素で自己完結リンク。色＝系譜、y＝深度、x＝系譜位置 -->
+    <!-- L0 (y=90) -->
+    <a class="node" href="./chambers/c00_decoder.html" target="_blank" rel="noopener"><title>c00 デコーダの扉 — 統合 · L0</title><circle cx="440" cy="90" r="22" fill="transparent"/><circle cx="440" cy="90" r="7" fill="#0e0e10" stroke="#ece7db" stroke-width="1.4"/><text class="lbl" x="440" y="76">デコーダ</text></a>
+    <a class="node" href="./chambers/c01_hero.html" target="_blank" rel="noopener"><title>c01 一文・保存則 — 統合 · L0</title><circle cx="560" cy="90" r="22" fill="transparent"/><circle cx="560" cy="90" r="7" fill="#0e0e10" stroke="#ece7db" stroke-width="1.4"/><text class="lbl" x="560" y="76">一文</text></a>
+
+    <!-- L1 (y=220) -->
+    <a class="node" href="./chambers/c03_conservation.html" target="_blank" rel="noopener"><title>c03 会計恒等式 T2 — 墨 · L1</title><circle cx="270" cy="220" r="22" fill="transparent"/><circle cx="270" cy="220" r="6.5" fill="#cfc8b8" stroke="#cfc8b8"/><text class="lbl" x="270" y="206">保存則</text></a>
+    <a class="node" href="./chambers/c02_timeline.html" target="_blank" rel="noopener"><title>c02 三系譜の年表 — 統合 · L1</title><circle cx="500" cy="220" r="22" fill="transparent"/><circle cx="500" cy="220" r="6.5" fill="#0e0e10" stroke="#ece7db" stroke-width="1.4"/><text class="lbl" x="500" y="242">年表</text></a>
+    <a class="node" href="./chambers/c15_kagome.html" target="_blank" rel="noopener"><title>c15 織物図 — 統合 · L1</title><circle cx="660" cy="220" r="22" fill="transparent"/><circle cx="660" cy="220" r="6.5" fill="#0e0e10" stroke="#ece7db" stroke-width="1.4"/><text class="lbl" x="660" y="206">織物</text></a>
+
+    <!-- L2 (y=350) -->
+    <a class="node" href="./chambers/c06_schema_evo.html" target="_blank" rel="noopener"><title>c06 スキーマの世代 — 藍 · L2</title><circle cx="240" cy="350" r="22" fill="transparent"/><circle cx="240" cy="350" r="6.5" fill="#6f9fd8" stroke="#6f9fd8"/><text class="lbl" x="240" y="336">世代</text></a>
+    <a class="node" href="./chambers/c07_rosetta.html" target="_blank" rel="noopener"><title>c07 ロゼッタ — 藍 · L2</title><circle cx="340" cy="350" r="22" fill="transparent"/><circle cx="340" cy="350" r="6.5" fill="#6f9fd8" stroke="#6f9fd8"/><text class="lbl" x="340" y="372">ロゼッタ</text></a>
+    <a class="node" href="./chambers/c04_rqmatrix.html" target="_blank" rel="noopener"><title>c04 RQ行列 — 統合 · L2</title><circle cx="470" cy="350" r="22" fill="transparent"/><circle cx="470" cy="350" r="6.5" fill="#0e0e10" stroke="#ece7db" stroke-width="1.4"/><text class="lbl" x="470" y="336">RQ行列</text></a>
+    <a class="node" href="./chambers/c05_constellation.html" target="_blank" rel="noopener"><title>c05 星座 M1–M9 — 統合 · L2</title><circle cx="560" cy="350" r="22" fill="transparent"/><circle cx="560" cy="350" r="6.5" fill="#0e0e10" stroke="#ece7db" stroke-width="1.4"/><text class="lbl" x="560" y="372">星座</text></a>
+    <a class="node" href="./chambers/c16_density.html" target="_blank" rel="noopener"><title>c16 記譜密度スペクトル — 墨 · L2</title><circle cx="680" cy="350" r="22" fill="transparent"/><circle cx="680" cy="350" r="6.5" fill="#cfc8b8" stroke="#cfc8b8"/><text class="lbl" x="680" y="336">密度</text></a>
+
+    <!-- L3 (y=480) -->
+    <a class="node" href="./chambers/c08_diverge_heat.html" target="_blank" rel="noopener"><title>c08 発散ヒートマップ — 統合 · L3</title><circle cx="470" cy="480" r="22" fill="transparent"/><circle cx="470" cy="480" r="6.5" fill="#0e0e10" stroke="#ece7db" stroke-width="1.4"/><text class="lbl" x="470" y="466">発散</text></a>
+    <a class="node" href="./chambers/c13_proxy.html" target="_blank" rel="noopener"><title>c13 IfcProxy その他箱 — 朱 · L3</title><circle cx="700" cy="480" r="22" fill="transparent"/><circle cx="700" cy="480" r="6.5" fill="#d95a3c" stroke="#d95a3c"/><text class="lbl" x="700" y="466">Proxy</text></a>
+    <a class="node" href="./chambers/c17_bim_radar.html" target="_blank" rel="noopener"><title>c17 BIM規格レーダー — 朱 · L3</title><circle cx="820" cy="480" r="22" fill="transparent"/><circle cx="820" cy="480" r="6.5" fill="#d95a3c" stroke="#d95a3c"/><text class="lbl" x="820" y="502">レーダー</text></a>
+
+    <!-- L4 (y=610) -->
+    <a class="node" href="./chambers/c10_paper.html" target="_blank" rel="noopener"><title>c10 保存則の定式化 — 藍 · L4</title><circle cx="210" cy="610" r="22" fill="transparent"/><circle cx="210" cy="610" r="6" fill="#6f9fd8" stroke="#6f9fd8"/><text class="lbl" x="210" y="596">論文</text></a>
+    <a class="node" href="./chambers/c19_pyramid60.html" target="_blank" rel="noopener"><title>c19 発散の全景60セル — 統合 · L4</title><circle cx="340" cy="610" r="22" fill="transparent"/><circle cx="340" cy="610" r="6" fill="#0e0e10" stroke="#ece7db" stroke-width="1.4"/><text class="lbl" x="340" y="632">全景</text></a>
+    <a class="node" href="./chambers/c18_network.html" target="_blank" rel="noopener"><title>c18 主張ネットワーク v2.1 — 統合 · L4</title><circle cx="440" cy="610" r="22" fill="transparent"/><circle cx="440" cy="610" r="6" fill="#0e0e10" stroke="#ece7db" stroke-width="1.4"/><text class="lbl" x="440" y="596">網</text></a>
+    <a class="node" href="./chambers/c09_blank.html" target="_blank" rel="noopener"><title>c09 空白・返事をしない光 — 墨 · L4</title><circle cx="560" cy="610" r="22" fill="transparent"/><circle cx="560" cy="610" r="6" fill="#cfc8b8" stroke="#cfc8b8"/><text class="lbl" x="560" y="632">空白</text></a>
+    <a class="node" href="./chambers/c12_fab_homeotic.html" target="_blank" rel="noopener"><title>c12 ホメオティック変異 — 墨 · L4</title><circle cx="650" cy="610" r="22" fill="transparent"/><circle cx="650" cy="610" r="6" fill="#cfc8b8" stroke="#cfc8b8"/><text class="lbl" x="650" y="596">変異</text></a>
+    <a class="node" href="./chambers/c11_fab_carve.html" target="_blank" rel="noopener"><title>c11 彫成・残余の軌跡 — 朱 · L4</title><circle cx="770" cy="610" r="22" fill="transparent"/><circle cx="770" cy="610" r="6" fill="#d95a3c" stroke="#d95a3c"/><text class="lbl" x="770" y="632">彫成</text></a>
+    <a class="node" href="./chambers/c14_cut.html" target="_blank" rel="noopener"><title>c14 切断・配分の作者性 — 朱 · L4</title><circle cx="880" cy="610" r="22" fill="transparent"/><circle cx="880" cy="610" r="6" fill="#d95a3c" stroke="#d95a3c"/><text class="lbl" x="880" y="596">切断</text></a>
+
+    <!-- 応用の地層（種が道具に・降下側の集約） -->
+    <line class="row-line" x1="70" y1="672" x2="960" y2="672" stroke-dasharray="2 5"/>
+    <text class="row-label" x="70" y="712">応用</text><text class="row-sub" x="118" y="712">種が道具に</text>
+    <a class="node" href="./chambers/c21_applications.html" target="_blank" rel="noopener"><title>c21 応用の地層 — 理論を測る道具（9つ＋三軸集約）</title><circle cx="440" cy="716" r="22" fill="transparent"/><circle cx="440" cy="716" r="6.5" fill="#0e0e10" stroke="#ece7db" stroke-width="1.4"/><text class="lbl" x="440" y="702">応用</text></a>
+    <a class="node" href="./chambers/c20_making_ledger.html" target="_blank" rel="noopener"><title>c20 制作台帳 — 一人称の計器（ブラウザで動く）</title><circle cx="560" cy="716" r="22" fill="transparent"/><circle cx="560" cy="716" r="6.5" fill="#d95a3c" stroke="#d95a3c"/><text class="lbl" x="560" y="738">台帳</text></a>
+  </svg>
+  </div>
+  <p class="map-foot">この地図は22の点への圧縮ビューであり、三命題・種の畑・応用の深化（発散二波）・再帰の結びは「降りる」側にのみ展開する。</p>
+</div>
+</section>
+
+</div><!-- /stage -->
+
+<footer class="footer">記譜と残余 ／ 記述されなかったものは消えず、担い手を替えて残る。</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.body.classList.add("js");
+
+  /* ---- 二射影トグル ---- */
+  var tabDescend = document.getElementById("tab-descend");
+  var tabMap = document.getElementById("tab-map");
+  var vDescend = document.getElementById("view-descend");
+  var vMap = document.getElementById("view-map");
+
+  function show(which){
+    var toMap = (which === "map");
+    tabMap.setAttribute("aria-pressed", toMap ? "true":"false");
+    tabDescend.setAttribute("aria-pressed", toMap ? "false":"true");
+    vMap.classList.toggle("active", toMap);
+    vDescend.classList.toggle("active", !toMap);
+    window.scrollTo(0, 0);
+    try{ history.replaceState(null,"", toMap ? "#map" : "#top"); }catch(e){}
+  }
+  tabDescend.addEventListener("click", function(){ show("descend"); });
+  tabMap.addEventListener("click", function(){ show("map"); });
+  if (location.hash === "#map") show("map");
+
+  /* ---- 糸のほどけ：スクロール連動（reduced-motion では停止） ---- */
+  var frayCore = document.querySelector(".fray-core");
+  var frayRes  = document.querySelector(".fray-res");
+  if (!reduce && frayCore && frayRes){
+    var ticking = false;
+    function onScroll(){
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function(){
+        var h = document.documentElement.scrollHeight - window.innerHeight;
+        var p = h > 0 ? Math.min(1, Math.max(0, window.scrollY / h)) : 0;
+        frayCore.style.opacity = (0.3 + p*0.6).toFixed(3);
+        frayRes.style.opacity  = (0.12 + p*0.7).toFixed(3);
+        ticking = false;
+      });
+    }
+    window.addEventListener("scroll", onScroll, {passive:true});
+    onScroll();
+  }
+})();
+</script>
+</body>
+</html>

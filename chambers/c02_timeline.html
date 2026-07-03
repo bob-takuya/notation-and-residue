@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三系譜の年表 — 藍・墨・朱</title>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  --mono:"SFMono-Regular",Menlo,monospace;
+  --sans:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);
+  line-height:1.75;-webkit-font-smoothing:antialiased}
+.art-wrap{max-width:1200px;margin:0 auto;padding:18px 20px 90px}
+
+/* --- depth bar --- */
+.art-topbar{display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--sans);font-size:11px;color:var(--muted);letter-spacing:.08em;
+  border-bottom:1px solid #1d1d20;padding-bottom:10px;margin-bottom:26px}
+.art-depth{display:flex;gap:5px;align-items:center}
+.art-depth i{width:9px;height:9px;border-radius:50%;border:1px solid var(--residue);
+  display:inline-block;font-style:normal}
+.art-depth i.on{background:var(--boku);border-color:var(--boku)}
+.art-up{color:var(--muted);text-decoration:none;border:1px solid #26262a;
+  padding:3px 9px;border-radius:2px}
+.art-up:hover{color:var(--ink);border-color:var(--residue)}
+
+h1.art-h1{font-size:26px;font-weight:600;letter-spacing:.04em;margin:0 0 6px}
+.art-sub{color:var(--muted);font-size:13px;font-family:var(--sans);letter-spacing:.05em;margin-bottom:20px}
+.art-lede{max-width:760px;font-size:15px;color:#d8d2c4;margin:0 0 24px}
+.art-lede b{color:var(--ink);font-weight:600}
+.art-lede .ai{color:var(--ai)} .art-lede .shu{color:var(--shu)} .art-lede .boku{color:var(--boku)}
+
+/* --- controls --- */
+.art-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;
+  font-family:var(--sans);font-size:12px}
+.art-chip{cursor:pointer;user-select:none;border:1px solid #2a2a2e;background:#141416;
+  color:var(--muted);padding:5px 12px;border-radius:20px;letter-spacing:.06em;
+  display:flex;align-items:center;gap:7px;transition:.18s}
+.art-chip .dot{width:9px;height:9px;border-radius:50%}
+.art-chip[data-g="ai"] .dot{background:var(--ai)}
+.art-chip[data-g="boku"] .dot{background:var(--boku)}
+.art-chip[data-g="shu"] .dot{background:var(--shu)}
+.art-chip.off{opacity:.35;text-decoration:line-through}
+.art-chip:hover{border-color:var(--residue)}
+.art-toggle{margin-left:auto;cursor:pointer;user-select:none;border:1px solid #2a2a2e;
+  background:#141416;color:var(--muted);padding:5px 12px;border-radius:2px;letter-spacing:.06em}
+.art-toggle.on{color:var(--ink);border-color:var(--residue);background:#1a1a1d}
+
+/* --- svg stage --- */
+.art-stage{overflow-x:auto;overflow-y:hidden;border:1px solid #1a1a1d;border-radius:4px;
+  background:linear-gradient(180deg,#101013,#0d0d0f)}
+svg.art-tl{display:block;min-width:920px;width:100%;height:auto;font-family:var(--mono)}
+
+.art-band-label{font-family:var(--sans);font-size:12.5px;letter-spacing:.14em}
+.art-tick{fill:var(--residue);font-size:11px}
+.art-gridline{stroke:#18181b}
+.art-axisline{stroke:#242428}
+
+.art-node{cursor:pointer}
+.art-node circle.hit{fill:transparent}
+.art-node circle.core{transition:r .18s, stroke-width .18s}
+.art-node text.lab{font-family:var(--sans);font-size:11px;fill:var(--muted);
+  letter-spacing:.02em;transition:fill .18s}
+.art-node text.yr{font-size:10px;fill:var(--residue)}
+.art-node:hover text.lab,.art-node.sel text.lab{fill:var(--ink)}
+.art-node.dim{opacity:.16}
+.art-conn{fill:none;stroke:var(--residue);stroke-width:1;opacity:.0;transition:opacity .3s}
+.art-conn.show{opacity:.5}
+.art-wavecol{fill:#ffffff;opacity:0;transition:opacity .3s}
+.art-wavecol.show{opacity:.08}
+.art-wavelab{font-family:var(--sans);font-size:10.5px;fill:var(--residue);letter-spacing:.08em;
+  opacity:0;transition:opacity .3s}
+.art-wavelab.show{opacity:.85}
+.art-root-line{stroke:var(--residue);stroke-dasharray:2 4;stroke-width:1;opacity:.6}
+.art-root-lab{font-family:var(--sans);font-size:10px;fill:var(--residue);letter-spacing:.06em}
+
+/* --- detail panel --- */
+.art-detail{margin-top:22px;border:1px solid #1e1e22;border-radius:4px;
+  background:#111114;padding:0;min-height:120px;overflow:hidden;display:flex}
+.art-detail .spine{width:5px;flex:0 0 5px;background:var(--residue)}
+.art-detail .body{padding:16px 20px}
+.art-detail .meta{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.05em;margin-bottom:6px}
+.art-detail .meta b{color:var(--ink)}
+.art-detail h3{margin:0 0 8px;font-size:18px;font-weight:600;letter-spacing:.02em}
+.art-detail p{margin:0 0 8px;font-size:14px;color:#d8d2c4;max-width:820px}
+.art-detail .tag{display:inline-block;font-family:var(--sans);font-size:11px;
+  border:1px solid #2a2a2e;border-radius:20px;padding:2px 10px;color:var(--muted);margin-right:6px;margin-top:4px}
+.art-hint{font-family:var(--sans);font-size:12px;color:var(--residue);padding:16px 20px}
+
+/* --- reading of the whole --- */
+.art-read{margin-top:34px;border-top:1px solid #1d1d20;padding-top:22px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.art-read .col h4{font-family:var(--sans);font-size:12px;letter-spacing:.1em;margin:0 0 8px}
+.art-read .col.ai h4{color:var(--ai)} .art-read .col.shu h4{color:var(--shu)} .art-read .col.boku h4{color:var(--boku)}
+.art-read .col p{font-size:13.5px;color:#cfc9bb;margin:0}
+.art-foot{margin-top:30px;font-family:var(--sans);font-size:11px;color:var(--residue);
+  border-top:1px dashed #26262a;padding-top:14px;letter-spacing:.04em}
+@media(max-width:560px){h1.art-h1{font-size:22px}.art-controls{gap:6px}}
+</style>
+
+<div class="art-wrap">
+
+  <div class="art-topbar">
+    <div class="art-depth">
+      <span>深度</span>
+      <i>0</i><i class="on">1</i><i>2</i><i>3</i><i>4</i>
+      <span style="margin-left:8px;color:var(--residue)">層1・外観の編み目</span>
+    </div>
+    <a class="art-up" href="../index.html">▲ 浮上</a>
+  </div>
+
+  <h1 class="art-h1">三系譜の年表</h1>
+  <div class="art-sub">TIMELINE OF THREE LINEAGES ── 起点1948（選択） → 2024</div>
+
+  <p class="art-lede">
+    記述長は保存される──これは法則ではなく、この年表が立てる<b>ひとつの仮説</b>だ。
+    <b>schema記述長 L(M)</b> を圧縮するほど、担い手を替えて
+    <b>残余 L(D|M)</b> がどこかへ移る、と仮定する。三つの系譜──
+    <span class="ai">藍＝情報・計算</span>、<span class="boku">墨＝記譜・テキスト・哲学</span>、
+    <span class="shu">朱＝建築・物質・政治</span>──は、それぞれ別の場所で
+    「世界を記号へ畳む」技術を鍛えてきた。三本の帯を<b>縦に束ねる結節点</b>で、
+    同じ問いが分野を横断して<i>再び</i>立ち上がる（前進ではなく再帰）。
+    起点を1948（シャノン）に置くこと自体もひとつの選択にすぎない──
+    ライプニッツの普遍記号学、アルベルティ、ヴィトルヴィウスという別の起点もありうる。
+    仮説に当てはまらない事例（Cyc）もあえて残した。点に触れて読み、束をたどれ。
+  </p>
+
+  <div class="art-controls">
+    <div class="art-chip" data-g="ai"><span class="dot"></span>藍 情報・計算</div>
+    <div class="art-chip" data-g="boku"><span class="dot"></span>墨 記譜・テキスト</div>
+    <div class="art-chip" data-g="shu"><span class="dot"></span>朱 建築・物質</div>
+    <div class="art-toggle on" id="art-wavebtn">結節点（問いの再帰）を縦に束ねる</div>
+  </div>
+
+  <div class="art-stage">
+    <svg class="art-tl" id="art-svg" viewBox="0 0 1200 600" preserveAspectRatio="xMinYMin meet" role="img"
+         aria-label="藍・墨・朱の三系譜を1948年から2024年まで横並びに編んだインタラクティブ年表"></svg>
+  </div>
+
+  <div class="art-detail" id="art-detail">
+    <div class="spine" style="background:var(--residue)"></div>
+    <div class="art-hint" style="align-self:center">
+      点をクリック／タップすると、その出来事の記述と、残余がどこへ移った（かもしれない）かの問いをここに表示する。
+    </div>
+  </div>
+
+  <div class="art-read">
+    <div class="col ai"><h4>藍｜情報・計算</h4>
+      <p>ビット（1948）から最短プログラム長（1965）へ、そしてMDL（1978）で
+      「モデルの記述長＋残余の記述長」を一つの最小化問題に畳んだ。JSONは記譜の重力を web 全体に薄く広げた。</p></div>
+    <div class="col boku"><h4>墨｜記譜・テキスト</h4>
+      <p>グッドマン（1968）が「記譜が満たすべき条件」を哲学的に締め、OHCO（1990）が
+      テキストを階層構造とみなした。SGML→XML→TEI は、その理念を機械可読なタグへ実装していく。</p></div>
+    <div class="col shu"><h4>朱｜建築・物質</h4>
+      <p>センパーの被覆理論（1860）は「意味は表層に宿る」と説いた、朱の根の候補のひとつ（営造法式1103ほかもありうる）。IFC（1997）が建築を客体化し、
+      各国のBIM義務化（2010s）が<b>記述を政治にした</b>。残余は現場の身体と暗黙知へ沈む。</p></div>
+  </div>
+
+  <div class="art-foot">
+    出典年代は各規格・著作の初出／標準化年に基づく（Shannon 1948 / Kolmogorov 1965 / Rissanen MDL 1978 /
+    Cyc 1984 / Goodman 1968 / SGML ISO 8879:1986 / OHCO 1990 / XML 1998 / IFC 1.0 1997 / JSON 2001 / TEI P5 2007 /
+    Carpo 2011 / UK BIM Mandate 2016 / IFC4.3 ISO 16739-1:2024）。
+    各系譜の左端の破線マーカーは「根源」候補の<b style="color:var(--muted)">一例にすぎない</b>
+    （藍＝ライプニッツ普遍記号学1679／墨＝声明の墨譜〜9C／朱＝センパー1860）。他の起点もありえ、根の選択は任意である。<br>
+    ※ この年表の結節点は主に西欧の規格史（Shannon／Kolmogorov／Rissanen／Goodman／Semper／Carpo／英国BIM 等）に偏っている。
+    非西欧の形式化伝統（和算、能・雅楽・声明の記譜、営造法式など）はほとんど掬えていない──これは普遍史ではなく、
+    西欧規格史に限定された一断面である。起点1948も、保存則も、選ばれ・仮定されたものにすぎない。Cyc は仮説に当てはまらない事例として残した。
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var SVG="http://www.w3.org/2000/svg";
+  function el(n,a){var e=document.createElementNS(SVG,n);if(a)for(var k in a)e.setAttribute(k,a[k]);return e;}
+
+  // ---- geometry ----
+  var W=1200,H=600, mL=150, mR=44, xA=mL, xB=W-mR;
+  var Y0=1945, Y1=2030;
+  function xs(y){return xA+(y-Y0)/(Y1-Y0)*(xB-xA);}
+  var bands={ai:130, boku:300, shu:470};
+  var col={ai:"#6f9fd8", boku:"#cfc8b8", shu:"#d95a3c"};
+  var axisY=558;
+
+  // ---- data ----
+  var events=[
+    {id:"a48",g:"ai",y:1948,t:"シャノン『通信の数学的理論』",
+     d:"情報を確率で測り、単位をビットに定めた。ある事象を送るのに必要な最小の符号長という発想は、のちの「記述長」という言語の源になる。ここで初めて〈記述にはコストがある〉が定量化された。",
+     res:"雑音・冗長は消えず、誤り訂正符号という別の記述量へ移される。",up:1,side:"below"},
+    {id:"a65",g:"ai",y:1965,t:"コルモゴロフ複雑性",
+     d:"対象を出力する最短プログラムの長さ＝記述長の絶対的下限。Solomonoff(1964)・Chaitin(1966)と並走。schema記述長 L(M) の理論的な床を与えるが、その最短長は一般に計算不能である。",
+     res:"下限は計算不能。この不能性そのものが決して消えない残余として横たわる。",up:1,side:"above"},
+    {id:"a78",g:"ai",y:1978,t:"リサネン MDL（最小記述長）",
+     d:"データを最もよく説明するモデルとは、モデルの記述長 L(M) とモデル下での残余 L(D|M) の和を最小化するものだ、という原理。本研究の〈保存則〉を情報理論の言葉で書いた核。圧縮＝L(M)を縮めることは、L(D|M)を膨らませうる。",
+     res:"L(M) と L(D|M) はトレードオフ。総和は縮んでも残余はゼロにできない。",up:1,side:"below"},
+    {id:"a01",g:"ai",y:2001,t:"JSON（Crockford）",
+     d:"括弧と鍵と値だけの軽量記法。スキーマを外部化し、web 上のあらゆるデータを同じ形へ畳んだ。記譜の重力を薄く・広く効かせた点で、記述の民主化であり均質化でもある。",
+     res:"型・意味・単位はJSONの外へ。検証と解釈の負担が受け手の身体へ移る。",up:0,side:"above"},
+    {id:"a13",g:"ai",y:2013,t:"深層学習と圧縮",
+     d:"学習は本質的に圧縮である──が、縮んだのはモデルの見かけであって、巨大な重みという復元器（デコーダ）が要る。T1〈圧縮には必ずデコーダが要る〉を最も鮮烈に示す現代の事例。",
+     res:"縮約された知は、肥大した重み・電力・計算資源という物質的残余へ移る。",up:1,side:"below"},
+    {id:"a84",g:"ai",y:1984,t:"Cyc — 常識の全形式化",
+     d:"人間の常識をすべて論理式として手で書き尽くそうとした超長期プロジェクト。数十年を投じてなお完成せず、〈すべては記号へ畳める〉という信念の限界を示す事例としてしばしば引かれる。形式化は必ずしも前進・完遂せず、敗れ・停滞する系譜もある。単線の必然を崩す反例としてここに置く。",
+     res:"畳みきれなかった常識がどこへ移ったのか、そもそも量として測れるのか──ここでは保存則の当否が判定できない。仮説の反証可能性を担保するための空白。",up:0,side:"above",hyp:true},
+
+    {id:"b68",g:"boku",y:1968,t:"グッドマン『芸術の言語』記譜法理論",
+     d:"何が正しい〈記譜〉たりうるか──統語的分節性・意味的有限差異・曖昧さの排除という条件を哲学的に定式化。記譜（notation）と草稿（sketch）を峻別し、墨の系譜の理論的背骨となる。",
+     res:"条件を満たさない徴（筆致・ニュアンス）は記譜の外＝草稿の側へ排除される。",up:1,side:"above"},
+    {id:"b86",g:"boku",y:1986,t:"SGML（ISO 8879）",
+     d:"文書の構造をタグで宣言的に記述する国際標準。内容と体裁を分離し、〈テキストの構造とは何か〉という問いを機械可読な形式へ持ち込んだ。XML の母。",
+     res:"版面・字送り・余白といった物質的レイアウトは構造の外へ押し出される。",up:0,side:"below"},
+    {id:"b90",g:"boku",y:1990,t:"OHCOテーゼ「テキストとは何か」",
+     d:"テキスト＝内容オブジェクトの順序ある階層（Ordered Hierarchy of Content Objects）。テキストを木構造とみなす強力な仮説だが、詩行と頁のように複数の階層が重なると木は破綻する（overlap problem）。",
+     res:"重なり合う複数の秩序は単一の木に入らず、周縁記法という残余へこぼれる。",up:1,side:"above"},
+    {id:"b98",g:"boku",y:1998,t:"XML（W3C）",
+     d:"入れ子構造の汎用記法。SGML を簡素化し、記譜としてのマークアップを世界へ普及させた。JSON と対をなす、墨の側の共通言語。",
+     res:"厳密な木構造に収まらない実テキストの乱れは、名前空間や注記へ退避される。",up:0,side:"below"},
+    {id:"b07",g:"boku",y:2007,t:"TEI P5",
+     d:"人文学テキストのための精緻な記述スキーマ。異読・欠損・削除・不確実性まで記法化しようとする、〈残余をも記譜せんとする〉試み。しかし記法化すればするほど L(M) は肥大する。",
+     res:"記述しきれぬ物質的痕跡（染み・破れ・筆圧）は、なお注釈の外に沈む。",up:1,side:"above"},
+
+    {id:"r_ai",g:"ai",y:1679,t:"ライプニッツ 普遍記号学",
+     d:"普遍記号学（characteristica universalis）──あらゆる概念を記号へ還元し、思考を計算に置き換えようとした17世紀の夢。〈世界を記号へ畳む〉という藍の欲望の、はるかな源のひとつ。1948を起点とする必然はなく、根はここまで遡りうる。この根の選択もまた任意である。",
+     res:"記号へ還元しきれぬ思考の余剰は、のちの計算不能性・不完全性として回帰する。",side:"above",root:true,rootLab:"1679"},
+    {id:"r_boku",g:"boku",y:900,t:"声明の墨譜（博士）",
+     d:"仏教声明（しょうみょう）の墨譜＝博士（はかせ）は、旋律の高低や節回しを線と点で記した非西欧の記譜法。西欧の五線譜とは別系統で〈声を記号へ畳む〉技術を育てた。この年表が西欧規格に偏っていることの、ひとつの証人であり、墨の根の候補もまた任意である。",
+     res:"身体で継がれる微妙な節回しは、いかなる墨譜にも収まらず、口伝という残余に残る。",side:"above",root:true,rootLab:"〜9C"},
+    {id:"s60",g:"shu",y:1860,t:"センパー『様式論』被覆理論",
+     d:"構造ではなく被覆（Bekleidung）＝表層こそが建築に意味を与える、という19世紀の理論。朱の根の候補のひとつ（ヴィトルヴィウスやアルベルティ、あるいは非西欧の営造法式1103もありうる）。〈意味は表面の記譜に宿り、骨組みは沈黙する〉という朱の系譜の、選ばれた一つの出発点にすぎない。",
+     res:"担い手を構造から表層へ移す思考。残余＝物質の重みは被覆の裏へ退く。",side:"above",root:true,rootLab:"1860"},
+    {id:"s97",g:"shu",y:1997,t:"IFC 1.0（IAI）",
+     d:"建築を柱・梁・空間といったオブジェクトの集合として客体化するオープンBIMスキーマ。建物という物質を、交換可能なデータ構造へ畳む最初の大規模な試み。朱における L(M) の誕生。",
+     res:"施工誤差・素材の癖・現場判断は、スキーマの属性欄に収まらず身体へ残る。",up:0,side:"below"},
+    {id:"s10",g:"shu",y:2010,t:"ピコン『建築のデジタル文化』",
+     d:"デジタル化を〈物質性の政治〉として読む。数値モデルが何を可視化し何を不可視化するか、身体・暗黙知・労働という残余が誰に引き受けられるかを問う。T3〈配分の政治〉の理論的支柱。",
+     res:"モデルが掬えぬ暗黙知は、職人・現場労働者の身体へ配分され直す。",up:1,side:"above"},
+    {id:"s11",g:"shu",y:2011,t:"カルポ『アルファベットとアルゴリズム』",
+     d:"記譜（notation）による設計＝アルベルティ以来の「同一物の再現」から、アルゴリズムによる変異の時代へ。記譜と自動化の系譜を建築史として描き、藍と朱を橋渡しする。",
+     res:"作者性・オリジナルの一回性が、可変パラメトリック群の中へ拡散していく。",up:1,side:"below"},
+    {id:"s16",g:"shu",y:2016,t:"英国 BIM 義務化",
+     d:"公共調達で一定水準のBIMを義務づけ、記述の様式を国家が指定した。ここで記述は技術から〈政治〉へ変わる。どのスキーマで、誰が、何を記述すべきか──T3が制度として現前する瞬間。",
+     res:"義務化のコストと、規格外の知の切り捨ては、下請と現場の身体へ転嫁される。",up:1,side:"above"},
+    {id:"s24",g:"shu",y:2024,t:"IFC4.3（ISO 16739-1）",
+     d:"橋梁・道路・鉄道などインフラへ記述領域を拡張。記述可能な世界が広がるほど、その外縁も遠くへ動く。L(M) の拡大は残余 L(D|M) を消すのでなく、境界ごと押し出す。",
+     res:"新たに記述可能になった領域の縁で、まだ名を持たぬ残余が生まれ直す。",up:0,side:"below"}
+  ];
+
+  // ---- waves (結節点) : member ids fan out from a spine ----
+  // 波は発展段階ではなく、同じ問いが分野を横断して再帰する「場」。命名は進歩を含意しない。
+  var waves=[
+    {lab:"問いの再帰 I｜記述にコストがある  1948–68", members:["a48","a65","b68"]},
+    {lab:"問いの再帰 II｜何を記譜し何を捨てるか  1978–98", members:["a78","a84","b86","b90","b98","s97"]},
+    {lab:"問いの再帰 III｜誰が記述を決めるか  1997–2024", members:["a01","a13","b07","s10","s11","s16","s24"]}
+  ];
+
+  var svg=document.getElementById("art-svg");
+  var byId={}; events.forEach(function(e){byId[e.id]=e;});
+
+  // ---- background: axis + grid + bands ----
+  var gGrid=el("g"); svg.appendChild(gGrid);
+  for(var yr=1950;yr<=2030;yr+=10){
+    var x=xs(yr);
+    gGrid.appendChild(el("line",{class:"art-gridline",x1:x,y1:56,x2:x,y2:axisY}));
+    var tk=el("text",{class:"art-tick","text-anchor":"middle",x:x,y:axisY+18}); tk.textContent=yr; gGrid.appendChild(tk);
+  }
+  gGrid.appendChild(el("line",{class:"art-axisline",x1:xA-6,y1:axisY,x2:xB,y2:axisY}));
+
+  // band base lines + labels
+  var bandMeta=[
+    {g:"ai",label:"藍",sub:"情報・計算"},
+    {g:"boku",label:"墨",sub:"記譜・テキスト"},
+    {g:"shu",label:"朱",sub:"建築・物質"}
+  ];
+  var gBands=el("g"); svg.appendChild(gBands);
+  bandMeta.forEach(function(b){
+    var y=bands[b.g];
+    gBands.appendChild(el("line",{"data-band":b.g,x1:xA-6,y1:y,x2:xB,y2:y,
+      stroke:col[b.g],"stroke-width":1.4,opacity:.55}));
+    var t1=el("text",{class:"art-band-label",x:24,y:y-4,fill:col[b.g]}); t1.textContent=b.label;
+    var t2=el("text",{class:"art-band-label",x:52,y:y-4,fill:col[b.g],"font-size":11,opacity:.8}); t2.textContent=b.sub;
+    gBands.appendChild(t1); gBands.appendChild(t2);
+  });
+
+  // ---- wave layer (drawn under nodes) ----
+  var gWave=el("g"); svg.appendChild(gWave);
+  var waveEls=[];
+  waves.forEach(function(w){
+    var mem=w.members.map(function(id){return byId[id];}).filter(function(e){return !e.root;});
+    var spine=mem.reduce(function(s,e){return s+xs(e.y);},0)/mem.length;
+    // translucent column
+    var colr=el("rect",{class:"art-wavecol",x:spine-13,y:60,width:26,height:axisY-60,rx:7});
+    gWave.appendChild(colr);
+    var topY=72;
+    var paths=[];
+    w.members.forEach(function(id){
+      var e=byId[id]; var nx=xs(e.y), ny=bands[e.g];
+      var midY=(topY+ny)/2;
+      var d="M "+spine+" "+topY+" C "+spine+" "+midY+", "+nx+" "+midY+", "+nx+" "+ny;
+      if(e.root){ // long dashed residue reach to the left root marker
+        d="M "+spine+" "+topY+" C "+((spine+nx)/2)+" "+topY+", "+((spine+nx)/2)+" "+ny+", "+nx+" "+ny;
+      }
+      var p=el("path",{class:"art-conn"+(e.root?" root":""),d:d});
+      if(e.root){p.setAttribute("stroke-dasharray","2 4");}
+      gWave.appendChild(p); paths.push(p);
+    });
+    var lab=el("text",{class:"art-wavelab","text-anchor":"middle",x:spine,y:66}); lab.textContent=w.lab;
+    gWave.appendChild(lab);
+    waveEls.push({col:colr,paths:paths,lab:lab});
+  });
+
+  // ---- root markers (off-axis left): plural, one per band, root choice is arbitrary ----
+  var rootX=96;
+  var gRoot=el("g"); svg.appendChild(gRoot);
+  var roots=events.filter(function(e){return e.root;});
+  roots.forEach(function(e){
+    var ny=bands[e.g];
+    // dashed reach to the earliest on-axis node of that band
+    var firstx=Math.min.apply(null, events.filter(function(o){return o.g===e.g && !o.root;})
+      .map(function(o){return xs(o.y);}));
+    gRoot.appendChild(el("line",{class:"art-root-line",x1:rootX,y1:ny,x2:firstx,y2:ny}));
+  });
+  var rootNote=el("text",{class:"art-root-lab","text-anchor":"middle",x:rootX,y:50});
+  rootNote.textContent="根＝任意（候補の一例）"; gRoot.appendChild(rootNote);
+
+  // ---- nodes ----
+  var gNodes=el("g"); svg.appendChild(gNodes);
+  var nodeEls={};
+  events.forEach(function(e){
+    var nx=e.root?rootX:xs(e.y), ny=bands[e.g];
+    var g=el("g",{class:"art-node","data-g":e.g,"data-id":e.id,tabindex:"0",role:"button",
+      "aria-label":e.y+" "+e.t});
+    // hit area
+    g.appendChild(el("circle",{class:"hit",cx:nx,cy:ny,r:16}));
+    // core dot
+    var r=e.up?6.5:5;
+    var core=el("circle",{class:"core",cx:nx,cy:ny,r:r,fill:e.root?"var(--bg)":col[e.g],
+      stroke:col[e.g],"stroke-width":e.root?1.6:1});
+    if(e.root){core.setAttribute("stroke-dasharray","2 3");}
+    g.appendChild(core);
+    // label (alternate above/below)
+    var above=e.side==="above";
+    var ly=above?ny-14:ny+18;
+    var lab=el("text",{class:"lab","text-anchor":"middle",x:nx,y:ly});
+    lab.textContent=e.t.length>13?e.t.slice(0,12)+"…":e.t;
+    var yr=el("text",{class:"yr","text-anchor":"middle",x:nx,y:above?ny-27:ny+30});
+    yr.textContent=e.root?(e.rootLab+" 根"):e.y;
+    g.appendChild(lab); g.appendChild(yr);
+    gNodes.appendChild(g);
+    nodeEls[e.id]={g:g,core:core,r:r};
+    g.addEventListener("click",function(){select(e.id);});
+    g.addEventListener("keydown",function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();select(e.id);}});
+    g.addEventListener("mouseenter",function(){hoverWave(e.id,true);});
+    g.addEventListener("mouseleave",function(){hoverWave(e.id,false);});
+  });
+
+  // ---- interactions ----
+  var wavesOn=true, selId=null, active={ai:true,boku:true,shu:true};
+
+  function setWaves(on){
+    wavesOn=on;
+    waveEls.forEach(function(w){
+      w.col.classList.toggle("show",on);
+      w.lab.classList.toggle("show",on);
+      w.paths.forEach(function(p){p.classList.toggle("show",on);});
+    });
+  }
+  setWaves(true);
+
+  function hoverWave(id,on){
+    // emphasise the wave(s) a node belongs to
+    if(!wavesOn) return;
+    waves.forEach(function(w,i){
+      if(w.members.indexOf(id)>=0){
+        waveEls[i].paths.forEach(function(p){p.style.opacity=on?"0.9":"";p.style.stroke=on?col[byId[id].g]:"";});
+        waveEls[i].col.style.opacity=on?"0.06":"";
+      }
+    });
+    var ne=nodeEls[id];
+    ne.core.setAttribute("r", on? ne.r+2.5 : ne.r);
+    ne.core.setAttribute("stroke-width", on?2.2:(byId[id].root?1.6:1));
+  }
+
+  function applyFilter(){
+    events.forEach(function(e){
+      nodeEls[e.id].g.classList.toggle("dim",!active[e.g]);
+    });
+    document.querySelectorAll('#art-svg [data-band]').forEach(function(l){
+      l.style.opacity=active[l.getAttribute("data-band")]?"0.55":"0.12";
+    });
+  }
+
+  var detail=document.getElementById("art-detail");
+  function select(id){
+    var e=byId[id]; selId=id;
+    Object.keys(nodeEls).forEach(function(k){nodeEls[k].g.classList.toggle("sel",k===id);});
+    var gname={ai:"藍｜情報・計算",boku:"墨｜記譜・テキスト",shu:"朱｜建築・物質"}[e.g];
+    var yl=e.root?(e.rootLab+"（年表外・根の候補）"):e.y;
+    var resLab=e.hyp?"保存則が測りにくい事例 ▷":"残余はどこへ？（仮説） ▷";
+    detail.innerHTML=
+      '<div class="spine" style="background:'+col[e.g]+'"></div>'+
+      '<div class="body">'+
+        '<div class="meta"><b>'+yl+'</b> ｜ '+gname+'</div>'+
+        '<h3>'+e.t+'</h3>'+
+        '<p>'+e.d+'</p>'+
+        '<p style="color:var(--residue)"><b style="color:var(--residue)">'+resLab+'</b> '+e.res+'</p>'+
+        waveTags(id)+
+      '</div>';
+  }
+  function waveTags(id){
+    var out="";
+    waves.forEach(function(w){ if(w.members.indexOf(id)>=0){ out+='<span class="tag">結節点: '+w.lab.split("  ")[0]+'</span>';}});
+    return out;
+  }
+
+  // controls
+  document.querySelectorAll('.art-chip').forEach(function(c){
+    c.addEventListener('click',function(){
+      var g=c.getAttribute('data-g');
+      active[g]=!active[g];
+      c.classList.toggle('off',!active[g]);
+      applyFilter();
+    });
+  });
+  var wb=document.getElementById('art-wavebtn');
+  wb.addEventListener('click',function(){
+    var on=!wb.classList.contains('on');
+    wb.classList.toggle('on',on);
+    setWaves(on);
+  });
+
+  // default selection
+  select("a78");
+})();
+</script>
+
+</body>
+</html>

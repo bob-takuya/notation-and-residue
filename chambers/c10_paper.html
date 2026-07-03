@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>保存則の定式化（論文体）</title>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+body{
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh; overflow-x:hidden;
+  line-height:1.9; letter-spacing:.02em;
+}
+.art-mono{font-family:"SFMono-Regular",Menlo,monospace}
+.art-sans{font-family:-apple-system,"Helvetica Neue",sans-serif}
+
+/* ── 深度インジケータ ── */
+.art-top{
+  position:sticky; top:0; z-index:20;
+  display:flex; justify-content:space-between; align-items:center;
+  padding:13px 18px; gap:12px;
+  background:linear-gradient(180deg,rgba(14,14,16,.94),rgba(14,14,16,0));
+}
+.art-depth{display:flex; align-items:center; gap:7px}
+.art-depth .art-lab{font-size:10px; letter-spacing:.18em; color:var(--muted)}
+.art-dots{display:flex; gap:5px; align-items:center}
+.art-dot{width:7px; height:7px; border-radius:50%; border:1px solid var(--residue); background:transparent}
+.art-dot.on{background:var(--shu); border-color:var(--shu); box-shadow:0 0 8px rgba(217,90,60,.55)}
+.art-up{
+  font-family:-apple-system,"Helvetica Neue",sans-serif;
+  font-size:11px; letter-spacing:.12em; color:var(--muted);
+  text-decoration:none; border-bottom:1px dashed var(--residue);
+  padding-bottom:1px; transition:color .3s,border-color .3s;
+}
+.art-up:hover{color:var(--ink); border-color:var(--ink)}
+
+/* ── 論文体レイアウト ── */
+.art-paper{
+  max-width:720px; margin:0 auto; padding:6px 26px 90px;
+}
+.art-head{border-bottom:1px solid rgba(139,133,122,.28); padding-bottom:22px; margin-bottom:8px}
+.art-kicker{font-size:11px; letter-spacing:.34em; color:var(--muted); text-indent:.34em; margin:2px 0 10px}
+.art-title{
+  font-size:clamp(23px,4.8vw,32px); font-weight:400; letter-spacing:.06em;
+  line-height:1.5; margin:0 0 14px;
+}
+.art-abstract{
+  font-size:13.5px; color:var(--muted); line-height:2.0;
+  border-left:2px solid var(--residue); padding:2px 0 2px 16px; margin:14px 0 0;
+}
+.art-abstract b{color:var(--boku); font-weight:400}
+
+/* セクション */
+.art-sec{margin:40px 0 0}
+.art-h{
+  font-size:12px; letter-spacing:.14em; color:var(--ink);
+  display:flex; align-items:baseline; gap:12px; margin:0 0 14px;
+  font-family:-apple-system,"Helvetica Neue",sans-serif; font-weight:600;
+}
+.art-h .art-no{color:var(--shu); font-family:"SFMono-Regular",Menlo,monospace; font-size:12px; letter-spacing:0}
+.art-h .art-hl{border-bottom:1px solid rgba(139,133,122,.25); flex:1; transform:translateY(-3px)}
+.art-p{font-size:14.5px; line-height:2.02; margin:0 0 15px; color:var(--ink)}
+.art-p .art-r{color:var(--residue)}
+.art-p b{color:var(--boku); font-weight:400}
+.art-p .art-ai{color:var(--ai)}
+.art-p .art-shu{color:var(--shu)}
+code, .art-eq{font-family:"SFMono-Regular",Menlo,monospace}
+.art-p code{font-size:12.5px; color:var(--ai); background:rgba(111,159,216,.08); padding:1px 4px; border-radius:3px}
+
+/* 定理環境 */
+.art-env{
+  border:1px solid rgba(139,133,122,.30); border-left-width:3px;
+  border-radius:4px; padding:16px 18px 14px; margin:18px 0 22px;
+  background:rgba(255,255,255,.012);
+}
+.art-env.def{border-left-color:var(--ai)}
+.art-env.prop{border-left-color:var(--shu)}
+.art-env.lem{border-left-color:var(--boku)}
+.art-env .art-envh{
+  font-family:-apple-system,"Helvetica Neue",sans-serif; font-size:11px;
+  letter-spacing:.16em; margin:0 0 10px; display:flex; gap:10px; align-items:baseline;
+}
+.art-env.def .art-envh .k{color:var(--ai)}
+.art-env.prop .art-envh .k{color:var(--shu)}
+.art-env.lem .art-envh .k{color:var(--boku)}
+.art-env .art-envh .t{color:var(--muted); font-family:"Hiragino Mincho ProN",serif; letter-spacing:.04em; font-size:12.5px}
+.art-env .art-body{font-size:13.5px; line-height:1.95; color:var(--ink)}
+.art-env .art-body b{color:var(--boku); font-weight:400}
+.art-env .art-body .art-r{color:var(--residue)}
+
+/* 数式ブロック */
+.art-display{
+  display:block; text-align:center; margin:16px auto; padding:12px 8px;
+  font-family:"SFMono-Regular",Menlo,monospace; font-size:14px; color:var(--ink);
+  overflow-x:auto; white-space:nowrap; letter-spacing:.02em;
+}
+.art-display .lm{color:var(--ai)}
+.art-display .lr{color:var(--shu)}
+.art-display .dec{color:var(--boku)}
+.art-display .op{color:var(--muted)}
+.art-num{color:var(--muted); font-family:"SFMono-Regular",Menlo,monospace; font-size:11px}
+
+/* 記号表 */
+.art-glos{width:100%; border-collapse:collapse; margin:6px 0 4px; font-size:13px}
+.art-glos td{padding:7px 10px; border-bottom:1px solid rgba(139,133,122,.16); vertical-align:top}
+.art-glos td.sym{font-family:"SFMono-Regular",Menlo,monospace; color:var(--ai); white-space:nowrap; width:120px}
+.art-glos td.def{color:var(--muted); line-height:1.7}
+.art-glos td.def b{color:var(--boku); font-weight:400}
+
+/* ── 保存バー（インタラクティブ） ── */
+.art-figwrap{
+  margin:20px 0 8px; padding:20px 18px 16px;
+  border:1px solid rgba(139,133,122,.24); border-radius:6px;
+  background:rgba(255,255,255,.015);
+}
+.art-figtitle{
+  font-family:-apple-system,"Helvetica Neue",sans-serif; font-size:10.5px;
+  letter-spacing:.14em; color:var(--muted); margin:0 0 4px;
+}
+.art-figtitle .art-mono{color:var(--shu); font-size:10.5px}
+.art-bar{position:relative; user-select:none; touch-action:none}
+.art-bar svg{display:block; width:100%; height:auto; overflow:visible}
+.art-readout{
+  display:flex; justify-content:space-between; gap:10px; margin-top:12px;
+  font-family:"SFMono-Regular",Menlo,monospace; font-size:11.5px; flex-wrap:wrap;
+}
+.art-readout .cell{display:flex; flex-direction:column; gap:2px}
+.art-readout .cell .lab{font-size:9px; letter-spacing:.1em; color:var(--muted)}
+.art-readout .cell .val{font-size:13px}
+.art-readout .lm .val{color:var(--ai)}
+.art-readout .lr .val{color:var(--shu)}
+.art-readout .tot .val{color:var(--boku)}
+.art-hint2{font-size:10.5px; color:var(--muted); letter-spacing:.06em; margin-top:9px; font-family:-apple-system,sans-serif}
+.art-hint2 .art-mono{color:var(--residue)}
+
+/* デコーダ切替 */
+.art-dtoggle{display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; align-items:center}
+.art-dtoggle .lab{font-size:10px; letter-spacing:.12em; color:var(--muted); font-family:-apple-system,sans-serif; margin-right:2px}
+.art-dbtn{
+  font-family:"SFMono-Regular",Menlo,monospace; font-size:11px;
+  background:transparent; color:var(--muted); cursor:pointer;
+  border:1px solid var(--residue); border-radius:14px; padding:4px 12px;
+  transition:all .25s;
+}
+.art-dbtn.on{color:var(--bg); background:var(--boku); border-color:var(--boku)}
+.art-dbtn:hover{color:var(--ink)}
+.art-dbtn.on:hover{color:var(--bg)}
+
+/* 限界リスト */
+.art-lim{list-style:none; padding:0; margin:8px 0 0}
+.art-lim li{
+  position:relative; padding:0 0 0 26px; margin:0 0 14px;
+  font-size:13.5px; line-height:1.92; color:var(--ink);
+}
+.art-lim li::before{
+  content:attr(data-n); position:absolute; left:0; top:.1em;
+  font-family:"SFMono-Regular",Menlo,monospace; font-size:11px; color:var(--shu);
+}
+.art-lim li b{color:var(--boku); font-weight:400}
+
+.art-foot{
+  margin-top:44px; padding-top:18px; border-top:1px solid rgba(139,133,122,.28);
+  font-size:11px; color:var(--muted); letter-spacing:.04em; line-height:1.9;
+}
+.art-foot .art-mono{color:var(--residue)}
+
+@media (max-width:560px){
+  .art-paper{padding:6px 18px 80px}
+  .art-glos td.sym{width:96px; font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){
+  .art-anim{animation:none !important}
+}
+</style>
+
+<header class="art-top">
+  <div class="art-depth">
+    <span class="art-lab art-sans">DEPTH</span>
+    <span class="art-dots" aria-label="層4 / 全5層">
+      <i class="art-dot"></i><i class="art-dot"></i><i class="art-dot"></i><i class="art-dot"></i><i class="art-dot on"></i>
+    </span>
+    <span class="art-lab art-mono">層4</span>
+  </div>
+  <a class="art-up" href="../index.html">▲ 浮上</a>
+</header>
+
+<article class="art-paper">
+
+  <div class="art-head">
+    <div class="art-kicker">§ 記述長の保存則 — 定式化</div>
+    <h1 class="art-title">記譜と残余の保存：<br>記述長の二部分割による定式化</h1>
+    <p class="art-abstract">
+      本節は、設計情報の構造化を <b>最小記述長（MDL）</b> の二部分割として定式化し、
+      表現形式の選択が総記述長を減じるのではなく <b>記譜側と残余側への「配分」を決める</b> にすぎない、
+      という作業仮説（命題 T2）を——成立条件（最適に近い符号・デコーダ固定・下界 <code>K(D|d)</code>）を明示したうえで——<b>定式化</b>する。
+      これは証明ではなく、仮定を明文化した作業仮説である。あわせて、残余の実測を交絡させる要因——
+      <b>デコーダ選択の自由度</b>——を補題として切り出し、仮説の適用限界を明示する。
+    </p>
+  </div>
+
+  <!-- §1 定義 -->
+  <section class="art-sec">
+    <h2 class="art-h art-sans"><span class="art-no">§1</span><span>定義</span><span class="art-hl"></span></h2>
+    <p class="art-p">
+      ひとつの建てられた成果物を <code>D</code> とする。設計者はこれを何らかの
+      <b>記譜</b>（図面・仕様・BIM・g-code）<code>M</code> によって指定する。
+      情報理論の符号長 <code>L(&middot;)</code> を用い、対象を <b>ビット</b> で測る。
+      記譜だけでは <code>D</code> は一意に定まらず、残りは下流の
+      <b>デコーダ</b> <code>d</code> によって補われる——訓練された身体、施工慣習、標準仕様、機械の既定挙動。
+    </p>
+
+    <table class="art-glos">
+      <tr><td class="sym">D</td><td class="def"><b>データ</b>。実際に建てられた個物。再現の対象。</td></tr>
+      <tr><td class="sym">M</td><td class="def"><b>記譜（モデル）</b>。D を指定する記号列。図面／IFC／g-code など。</td></tr>
+      <tr><td class="sym">d</td><td class="def"><b>デコーダ</b>。M と d から D を復元する解釈系。身体・慣習・機械。</td></tr>
+      <tr><td class="sym">L(M)</td><td class="def"><b>記譜の記述長</b>。書かれた部分の符号長〔ビット〕。</td></tr>
+      <tr><td class="sym">L(D&thinsp;|&thinsp;M,d)</td><td class="def"><b>残余</b>／<b>復元コスト（Rec-cost）</b>。M と d を所与として、なお D を確定するのに要する符号長。図面に描かれない一切。</td></tr>
+    </table>
+
+    <div class="art-env def">
+      <div class="art-envh"><span class="k art-mono">定義 1</span><span class="t">総記述長と残余</span></div>
+      <div class="art-body">
+        記譜 <code>M</code> とデコーダ <code>d</code> を所与として、成果物 <code>D</code> を再現する情報の総量を
+        <span class="art-display art-eq">
+          <span class="op">L</span><sub>total</sub>(<span class="dec">D</span>&thinsp;;&thinsp;M,&thinsp;d) <span class="op">=</span>
+          <span class="lm">L(M)</span> <span class="op">+</span>
+          <span class="lr">L(D&thinsp;|&thinsp;M,&thinsp;d)</span>
+        </span>
+        と定義する。第一項 <span style="color:var(--ai)">L(M)</span> は <b>記譜側</b>に置かれた情報、
+        第二項 <span style="color:var(--shu)">L(D|M,d)</span> は <b>残余側</b>——復号器 d が引き受ける <span class="art-r">Rec-cost</span> である。
+        <span class="art-r">左辺は <code>M</code> と <code>d</code> に依存するため、依存変数を明示して <code>L</code><sub>total</sub><code>(D;M,d)</code> と書く。<code>M</code> への不変性はまだ示されていない——<code>D</code> のみの関数として <code>L</code><sub>total</sub><code>(D)</code> と略記してよいのは、命題 T2 でその近似不変性を主張したのちである（さもなくば論点先取となる）。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- §2 命題T2 -->
+  <section class="art-sec">
+    <h2 class="art-h art-sans"><span class="art-no">§2</span><span>命題 T2：記述長の保存則</span><span class="art-hl"></span></h2>
+    <p class="art-p">
+      同一の成果物 <code>D</code> を <b>効率的に（最適符号に近く）</b> 符号化する二つの記譜 <code>M&#8321;, M&#8322;</code> を、共通のデコーダ族 <code>d</code> のもとで比べる。
+      表現形式を精緻化するほど <span class="art-ai">L(M) は肥大</span>し、
+      同じだけ <span class="art-shu">残余 L(D|M,d) は痩せる</span>——両者の <b>和はほぼ動かない</b>。
+    </p>
+
+    <div class="art-env prop">
+      <div class="art-envh"><span class="k art-mono">命題 T2</span><span class="t">保存則（作業仮説）</span></div>
+      <div class="art-body">
+        <b>仮定</b>：(a) デコーダ族 <code>d</code> を固定する。(b) 記譜 <code>M&#8321;, M&#8322;</code> はいずれも同一の <code>D</code> を <b>最適符号に近く</b> 符号化する。
+        (c) 二部符号長には下界 <code>L(M)+L(D|M,d) &ge; K(D|d)</code> があり、等号は最適符号でのみ成立する。<br>
+        このとき、
+        <span class="art-display art-eq">
+          <span class="lm">L(M&#8321;)</span><span class="op">+</span><span class="lr">L(D|M&#8321;,d)</span>
+          <span class="op">&nbsp;&asymp;&nbsp;</span>
+          <span class="lm">L(M&#8322;)</span><span class="op">+</span><span class="lr">L(D|M&#8322;,d)</span>
+          <span class="op">&nbsp;&asymp;&nbsp;</span><span class="dec">const(D,d)</span>
+        </span>
+        が成り立つ。ここで <code>const(D,d)</code> は <b>D と d を固定し M を走らせたときの不変量</b>（下界 <code>K(D|d)</code> に張り付く値）であって、<code>M</code> には依らない——ゆえに命題 T2 のもとで初めて <code>L</code><sub>total</sub><code>(D)</code> と略記できる。選択が動かすのは <b>配分点</b>——記譜と残余の境界——だけである。
+        <span class="art-r">情報は消えない。保管場所が身体からファイルへ移るだけだ。</span>
+        <br><span class="art-r">全称ではない：下界 <code>K(D|d)</code> を大きく上回る非最適な記譜（例：<code>D</code> を列挙するだけで復元に寄与しない冗長な <code>M</code>）では、<code>L(M)</code> と残余が <b>同時に</b> 増大しうる。和が保存するのは最適フロンティア上に限られる。</span>
+      </div>
+    </div>
+
+    <!-- ── 保存バー：インタラクティブ ── -->
+    <div class="art-figwrap">
+      <div class="art-figtitle">図 T2. <span class="art-mono">配分の保存バー</span> — ハンドルを引くと境界が動く／全長は不変</div>
+
+      <div class="art-bar" id="art-bar" role="slider" aria-label="記譜と残余の配分点" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42" tabindex="0">
+        <svg viewBox="0 0 600 130" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <defs>
+            <linearGradient id="art-glm" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#6f9fd8" stop-opacity="0.85"/>
+              <stop offset="1" stop-color="#6f9fd8" stop-opacity="0.45"/>
+            </linearGradient>
+            <pattern id="art-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="8" height="8" fill="rgba(217,90,60,0.10)"/>
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#d95a3c" stroke-width="1" stroke-opacity="0.55"/>
+            </pattern>
+          </defs>
+
+          <!-- 総量ガイド（d 固定なら不変・d 切替で伸縮） -->
+          <line id="art-guide" x1="40" y1="18" x2="480" y2="18" stroke="var(--residue)" stroke-width="1" stroke-dasharray="2 4"/>
+          <text id="art-glab" x="260" y="12" text-anchor="middle" fill="var(--muted)" font-family="SFMono-Regular,Menlo,monospace" font-size="9" letter-spacing="1">L_total(D;d) = const(D,d)</text>
+          <line x1="40" y1="14" x2="40" y2="22" stroke="var(--residue)" stroke-width="1"/>
+          <line id="art-endtick" x1="480" y1="14" x2="480" y2="22" stroke="var(--residue)" stroke-width="1"/>
+
+          <!-- 記譜側 L(M) -->
+          <rect id="art-seg-m" x="40" y="34" width="220" height="46" fill="url(#art-glm)"/>
+          <!-- 残余側 L(D|M,d) -->
+          <rect id="art-seg-r" x="260" y="34" width="300" height="46" fill="url(#art-hatch)" stroke="#d95a3c" stroke-opacity="0.4" stroke-width="1"/>
+
+          <!-- ラベル -->
+          <text id="art-lab-m" x="150" y="62" text-anchor="middle" fill="#eaf1fb" font-family="SFMono-Regular,Menlo,monospace" font-size="12" letter-spacing="1">L(M)</text>
+          <text id="art-lab-r" x="410" y="58" text-anchor="middle" fill="#f0c3b6" font-family="SFMono-Regular,Menlo,monospace" font-size="12" letter-spacing="1">L(D|M,d)</text>
+          <text id="art-lab-r2" x="410" y="72" text-anchor="middle" fill="var(--residue)" font-family="Hiragino Mincho ProN,serif" font-size="9">残余＝デコーダが負う</text>
+
+          <!-- 配分ハンドル -->
+          <g id="art-handle" style="cursor:ew-resize">
+            <line id="art-hline" x1="260" y1="28" x2="260" y2="86" stroke="var(--ink)" stroke-width="1.5"/>
+            <circle id="art-hknob" cx="260" cy="57" r="8.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/>
+            <path id="art-harrL" d="M254,57 l4,-3 v6 z" fill="var(--ink)"/>
+            <path id="art-harrR" d="M266,57 l-4,-3 v6 z" fill="var(--ink)"/>
+          </g>
+
+          <!-- 段階目盛（記譜密度：スケッチ→g-code） -->
+          <g font-family="SFMono-Regular,Menlo,monospace" font-size="7.5" fill="var(--muted)" text-anchor="middle">
+            <line x1="40" y1="96" x2="400" y2="96" stroke="var(--residue)" stroke-width="0.6" stroke-opacity="0.5"/>
+            <g id="art-ticks"></g>
+          </g>
+          <text x="40" y="120" text-anchor="start" fill="var(--muted)" font-family="Hiragino Mincho ProN,serif" font-size="9">← 記譜が薄い（スケッチ）</text>
+          <text x="400" y="120" text-anchor="end" fill="var(--muted)" font-family="Hiragino Mincho ProN,serif" font-size="9">記譜が濃い（g-code）→</text>
+        </svg>
+      </div>
+
+      <div class="art-readout">
+        <div class="cell lm"><span class="lab art-sans">記譜 L(M)</span><span class="val"><span id="art-val-m">151</span> bit</span></div>
+        <div class="cell lr"><span class="lab art-sans">残余 L(D|M,d)</span><span class="val"><span id="art-val-r">289</span> bit</span></div>
+        <div class="cell tot"><span class="lab art-sans">総量 L_total(D;d)</span><span class="val"><span id="art-val-t">440</span> bit</span></div>
+      </div>
+      <div class="art-hint2"><span class="art-mono">▷</span> ハンドルをドラッグ（またはバーをタップ／矢印キー）。<b>d を固定したまま</b> 記譜を濃くするほど残余は痩せるが、総量 <span class="art-mono">const(D,d)</span> は動かない（＝命題 T2）。<span class="art-mono">const(D,d)</span> は「D と d を固定し M を走らせたときの不変量」。</div>
+
+      <div class="art-dtoggle">
+        <span class="lab art-sans">デコーダ d ：</span>
+        <button class="art-dbtn" data-d="thin">薄い（機械のみ）</button>
+        <button class="art-dbtn on" data-d="mid">標準（現場慣習）</button>
+        <button class="art-dbtn" data-d="thick">厚い（熟練の身体）</button>
+      </div>
+      <div class="art-hint2" style="margin-top:8px">デコーダを切り替えると <span style="color:var(--shu)">同じ記譜（同じ L(M)）のまま残余バーが伸縮し、総量 const(D,d) 自体が動く</span>——これは T2 の反例ではなく、d を変えた操作＝補題1の交絡（総量は d に依存する）。</div>
+    </div>
+  </section>
+
+  <!-- §3 補題 -->
+  <section class="art-sec">
+    <h2 class="art-h art-sans"><span class="art-no">§3</span><span>補題：デコーダ選択の交絡</span><span class="art-hl"></span></h2>
+    <p class="art-p">
+      T2 は <b>デコーダ族を固定して</b>初めて成り立つ。まず残余を二変数の関数として書く：
+      <code>L(D|M,d) = g(質(M), 容量(d))</code>——記譜の <b>質</b> とデコーダの <b>容量</b> の両方に依存する量である。
+      次に、デコーダ上の順序 <code>d &prec; d'</code> を <b>符号長で</b> 定義する：
+      <b>すべての <code>M, D</code> について <code>L(D|M,d') &le; L(D|M,d)</code> が成り立つとき、<code>d'</code> は <code>d</code> より厚い</b> と呼ぶ
+      （「暗黙知の量」は語釈であって、順序の定義そのものは復元コストの大小に置く。領域外の熟練者のように残余をむしろ増やすデコーダは、この順序では <code>d</code> より厚いとはみなさない）。
+      同じ記譜 <code>M</code> でも、厚いデコーダ <code>d'</code> のもとでは残余は小さく、薄いデコーダのもとでは大きい。したがって残余の実測は、
+      <b>質(M)</b> と <b>容量(d)</b> という二変数を <span class="art-r">交絡</span> させる。
+    </p>
+
+    <div class="art-env lem">
+      <div class="art-envh"><span class="k art-mono">補題 1</span><span class="t">Rec-cost はデコーダ選択に依存する（交絡）</span></div>
+      <div class="art-body">
+        記譜 <code>M</code> を固定する。上の定義により <code>d &prec; d'</code>（<code>d'</code> の方が厚い）ならば、定義そのものの帰結として
+        <span class="art-display art-eq">
+          <span class="lr">L(D|M,&thinsp;d')</span><span class="op">&nbsp;&le;&nbsp;</span><span class="lr">L(D|M,&thinsp;d)</span>
+        </span>
+        が成り立つ（順序 <code>&prec;</code> を符号長で定義した以上、これは同語反復に近い恒真であり、経験的な「一般法則」の主張ではない。含意は、<b>残余が容量(d) の関数として動く</b> という一点にある）。ゆえに、記譜のみを変えた比較 <b>ΔL(M)</b> から残余の差
+        <b>ΔL(D|M,d)</b> を読もうとすると、d を一定に保たない限り
+        「記譜が濃くなったから残余が減った」のか「デコーダが厚いから残余が小さい」のかを
+        <span class="art-r">識別できない</span>。<b>図面の圧縮率の高さは、図面の優秀さではなく、デコーダ側に蓄積された知の厚みの関数</b>である。
+      </div>
+    </div>
+
+    <p class="art-p">
+      <b>系（測定上の含意）</b>：異なる案件・異なる職能体制をまたいで表現形式を定量比較するには、
+      デコーダ <code>d</code> を統制変数として明示的に固定・記録せねばならない。
+      これが RQ2（<span class="art-shu">残余の実測</span>：RFI・現場指示・手戻りを「残余が顕在化したイベント」として符号化する）の設計に、
+      デコーダ統制という条件を課す。
+    </p>
+  </section>
+
+  <!-- §4 限界 -->
+  <section class="art-sec">
+    <h2 class="art-h art-sans"><span class="art-no">§4</span><span>限界の明示</span><span class="art-hl"></span></h2>
+    <p class="art-p">
+      T2 は物理法則ではなく <b>研究を駆動するための作業仮説</b> である。その適用は次の限界に囲われている。
+    </p>
+    <ul class="art-lim">
+      <li data-n="i."><b>「一定」は近似</b>である。<code>&asymp;</code> は等号ではない。分割点の移動に伴う符号化のオーバーヘッド（自己記述の冗長、スキーマ宣言のコスト）は総量を厳密には保存しない。保存は <b>桁の主張</b>であって、ビット単位の同一性ではない。</li>
+      <li data-n="ii."><b>ものさし自体が選択の産物</b>。コルモゴロフ版の記述長は計算不能であり、実用版 MDL は「許容するモデル族」を人間が先に固定する。何を <code>M</code> の言語とするかで <code>L(M)</code> の値は変わる。</li>
+      <li data-n="iii."><b>ビットは意味を測らない</b>。<code>L</code> は「何ビットか」を測るが、「誰にとって読みやすいか」「何を意味するか」は測らない。記譜密度の意味論的側面（グッドマンの充満／分節）は L の外にある。</li>
+      <li data-n="iv."><b>残余の担い手は非対称</b>。総量が保存しても、それを <b>誰の身体が</b>引き受けるかは保存則からは出ない。配分点の決定は技術的最適化ではなく <span class="art-shu">政治的決定</span>（T3）であり、本節の形式は <b>その政治を測る土台</b>を与えるにとどまる。</li>
+    </ul>
+  </section>
+
+  <div class="art-foot art-sans">
+    <span class="art-mono">T2 / 保存則</span>　定義1・命題T2・補題1・限界i–iv。
+    参照：Rissanen 1978（MDL）／ Grünwald 2007 ／ Shannon 1948。
+    接続：<span class="art-mono">T1</span>（圧縮とデコーダ）・<span class="art-mono">T3</span>（配分の政治）／ RQ1 記譜密度・RQ2 残余の実測。
+  </div>
+
+</article>
+
+<script>
+(function(){
+  var X0=40, X1=560, W=X1-X0;          // バー座標（viewBox 0..600）
+  var LMAX=360;                         // 記譜 L(M) の最大値〔bit〕—— デコーダに依らない
+  // デコーダごとの総量 const(D,d)。薄い（機械のみ）ほど残余が大きく総量も大きい。
+  // d を固定すればハンドルを引いても総量は不変（T2）。d を切り替えたときのみ総量が動く（補題1）。
+  var TOT={thin:520, mid:440, thick:360};
+  var dKey='mid';
+  var frac=0.42;                        // 記譜密度（0=記譜ゼロ, 1=記譜最大）
+
+  var bar=document.getElementById('art-bar');
+  var segM=document.getElementById('art-seg-m');
+  var segR=document.getElementById('art-seg-r');
+  var hLine=document.getElementById('art-hline');
+  var hKnob=document.getElementById('art-hknob');
+  var hArrL=document.getElementById('art-harrL');
+  var hArrR=document.getElementById('art-harrR');
+  var labM=document.getElementById('art-lab-m');
+  var labR=document.getElementById('art-lab-r');
+  var labR2=document.getElementById('art-lab-r2');
+  var vM=document.getElementById('art-val-m');
+  var vR=document.getElementById('art-val-r');
+  var vT=document.getElementById('art-val-t');
+  var guide=document.getElementById('art-guide');
+  var endtick=document.getElementById('art-endtick');
+  var glab=document.getElementById('art-glab');
+
+  // 段階目盛 5点：スケッチ→基本→実施→BIM→g-code
+  var ticks=document.getElementById('art-ticks');
+  var names=['素描','基本','実施','BIM','g-code'];
+  var tfr=[0.14,0.34,0.54,0.74,0.93];
+  var svgns='http://www.w3.org/2000/svg';
+  tfr.forEach(function(f,i){
+    var x=X0+LMAX*f;                    // 記譜密度軸は L(M) の可動域に合わせる
+    var ln=document.createElementNS(svgns,'line');
+    ln.setAttribute('x1',x); ln.setAttribute('x2',x);
+    ln.setAttribute('y1',94); ln.setAttribute('y2',98);
+    ln.setAttribute('stroke','var(--residue)'); ln.setAttribute('stroke-width','0.8');
+    ticks.appendChild(ln);
+    var tx=document.createElementNS(svgns,'text');
+    tx.setAttribute('x',x); tx.setAttribute('y',108);
+    tx.setAttribute('fill','var(--muted)'); tx.setAttribute('font-size','7.5');
+    tx.setAttribute('text-anchor','middle');
+    tx.textContent=names[i];
+    ticks.appendChild(tx);
+  });
+
+  function render(){
+    // 記譜 L(M) は配分点のみに依存（デコーダに依らない）。
+    var lm=Math.round(LMAX*frac);
+    var tot=TOT[dKey];                  // const(D,d)：d を固定すれば不変
+    var lr=tot-lm;                      // 残余＝総量－記譜（デコーダに依らず和は一定）
+    var xb=X0+lm;                       // 記譜／残余の境界
+    var xe=X0+tot;                      // 総量の右端
+    // 見た目バー
+    segM.setAttribute('x',X0);
+    segM.setAttribute('width',lm.toFixed(1));
+    segR.setAttribute('x',xb.toFixed(1));
+    segR.setAttribute('width',(xe-xb).toFixed(1));
+    hLine.setAttribute('x1',xb); hLine.setAttribute('x2',xb);
+    hKnob.setAttribute('cx',xb);
+    hArrL.setAttribute('transform','translate('+(xb-260)+',0)');
+    hArrR.setAttribute('transform','translate('+(xb-260)+',0)');
+    // 総量ガイド：d 固定でドラッグ中は不変、d 切替でのみ伸縮
+    guide.setAttribute('x2',xe.toFixed(1));
+    endtick.setAttribute('x1',xe.toFixed(1));
+    endtick.setAttribute('x2',xe.toFixed(1));
+    glab.setAttribute('x',((X0+xe)/2).toFixed(1));
+    // ラベル位置
+    labM.setAttribute('x',(X0+xb)/2);
+    var rc=(xb+xe)/2;
+    labR.setAttribute('x',rc); labR2.setAttribute('x',rc);
+    labM.style.opacity = (xb-X0)>44?1:0;
+    labR.style.opacity = (xe-xb)>66?1:0;
+    labR2.style.opacity = (xe-xb)>90?1:0;
+    // 数値
+    vM.textContent=lm; vR.textContent=lr; vT.textContent=tot;
+    // 残余バーの視覚“かすれ”はデコーダで変える（不透明度）
+    segR.style.opacity = (dKey==='thick')?0.6 : (dKey==='thin'?1:0.82);
+    bar.setAttribute('aria-valuenow',Math.round(frac*100));
+    bar.setAttribute('aria-valuetext','記譜'+lm+'bit・残余'+lr+'bit・総量'+tot+'bit');
+  }
+
+  function setFromClientX(cx){
+    var r=bar.getBoundingClientRect();
+    var rel=(cx-r.left)/r.width;        // 0..1 in svg width space
+    var xv=rel*600;                     // svg viewBox 0..600
+    frac=(xv-X0)/LMAX;                  // 境界 = X0 + LMAX*frac
+    frac=Math.max(0.04,Math.min(0.96,frac));
+    render();
+  }
+
+  var dragging=false;
+  bar.addEventListener('pointerdown',function(e){
+    dragging=true; bar.setPointerCapture(e.pointerId);
+    setFromClientX(e.clientX); e.preventDefault();
+  });
+  bar.addEventListener('pointermove',function(e){
+    if(dragging) setFromClientX(e.clientX);
+  });
+  bar.addEventListener('pointerup',function(){dragging=false;});
+  bar.addEventListener('pointercancel',function(){dragging=false;});
+  bar.addEventListener('keydown',function(e){
+    var step=0.03;
+    if(e.key==='ArrowRight'||e.key==='ArrowUp'){frac=Math.min(0.96,frac+step); render(); e.preventDefault();}
+    else if(e.key==='ArrowLeft'||e.key==='ArrowDown'){frac=Math.max(0.04,frac-step); render(); e.preventDefault();}
+  });
+
+  // デコーダ切替
+  document.querySelectorAll('.art-dbtn').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('.art-dbtn').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on'); dKey=b.getAttribute('data-d'); render();
+    });
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>発散行列 6×10 — 記譜と残余</title>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+  --panel:#16161a; --line:#2a2a2e;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  -webkit-font-smoothing:antialiased; line-height:1.7;
+  padding:0 0 60px;
+}
+.art-mono{font-family:"SFMono-Regular",Menlo,monospace}
+.art-sans{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+
+/* --- depth + surface --- */
+#art-top{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 18px; font-size:11px; border-bottom:1px solid var(--line);
+  position:sticky; top:0; background:rgba(14,14,16,.92); backdrop-filter:blur(4px); z-index:20;
+}
+#art-depth{display:flex; gap:5px; align-items:center; color:var(--muted)}
+.art-dot{width:9px;height:9px;border-radius:50%;border:1px solid var(--residue);display:inline-block}
+.art-dot.on{background:var(--shu);border-color:var(--shu);box-shadow:0 0 7px rgba(217,90,60,.6)}
+#art-up{color:var(--muted);text-decoration:none;border:1px solid var(--line);
+  padding:3px 10px;border-radius:5px}
+#art-up:hover{color:var(--ink);border-color:var(--shu)}
+
+/* --- header --- */
+.art-wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+header.art-h{padding:34px 0 10px}
+header.art-h h1{font-size:26px;margin:0 0 6px;letter-spacing:.03em;font-weight:600}
+header.art-h .art-kick{font-size:12px;color:var(--shu);letter-spacing:.22em;font-family:"SFMono-Regular",Menlo,monospace;margin-bottom:12px}
+header.art-h p{font-size:14px;color:var(--muted);margin:8px 0;max-width:760px}
+header.art-h b{color:var(--ink);font-weight:600}
+
+/* --- controls --- */
+.art-ctrl{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:20px 0 8px;
+  font-size:12px}
+.art-seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.art-seg button{background:transparent;color:var(--muted);border:0;
+  padding:6px 14px;font-size:12px;cursor:pointer;font-family:inherit;letter-spacing:.04em}
+.art-seg button+button{border-left:1px solid var(--line)}
+.art-seg button.on{background:var(--shu);color:#111;font-weight:600}
+.art-seg button:not(.on):hover{color:var(--ink)}
+.art-ctrl label.art-chk{display:inline-flex;gap:7px;align-items:center;color:var(--muted);cursor:pointer;user-select:none}
+.art-ctrl label.art-chk input{accent-color:var(--shu)}
+.art-mode-note{color:var(--residue);font-size:11px}
+
+/* --- heatmap frame --- */
+.art-heatbox{border:1px solid var(--line);border-radius:10px;background:var(--panel);
+  padding:8px 6px 4px;margin-top:6px;overflow-x:auto}
+svg#art-heat{display:block;width:100%;height:auto;min-width:720px}
+.art-cell{cursor:pointer}
+.art-cell rect{transition:opacity .12s}
+.art-cell.dim{opacity:.28}
+.art-celltxt{font-family:"SFMono-Regular",Menlo,monospace;pointer-events:none;text-anchor:middle;dominant-baseline:middle}
+.art-flab,.art-clab{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;fill:var(--muted)}
+.art-flab.hot,.art-clab.hot{fill:var(--ink);font-weight:700}
+.art-axtitle{font-family:"SFMono-Regular",Menlo,monospace;fill:var(--residue);letter-spacing:.15em}
+.art-mbar{transition:opacity .12s}
+
+/* floating tooltip */
+#art-tip{position:fixed;pointer-events:none;z-index:50;max-width:300px;
+  background:#08080a;border:1px solid var(--shu);border-radius:8px;
+  padding:9px 12px;font-size:12px;line-height:1.55;opacity:0;transition:opacity .1s;
+  box-shadow:0 8px 26px rgba(0,0,0,.6)}
+#art-tip .art-tip-cf{font-family:"SFMono-Regular",Menlo,monospace;color:var(--shu);font-size:11px;letter-spacing:.06em}
+#art-tip .art-tip-idea{color:var(--ink);margin-top:4px}
+#art-tip .art-tip-meta{color:var(--muted);margin-top:6px;font-size:11px;font-family:"SFMono-Regular",Menlo,monospace}
+
+/* detail panel */
+#art-detail{border:1px solid var(--line);border-left:3px solid var(--shu);border-radius:8px;
+  background:var(--panel);padding:16px 18px;margin-top:16px;min-height:96px}
+#art-detail .art-d-cf{font-family:"SFMono-Regular",Menlo,monospace;color:var(--shu);font-size:12px;letter-spacing:.08em}
+#art-detail .art-d-title{font-size:15px;color:var(--ink);margin:6px 0 8px;line-height:1.5}
+#art-detail .art-d-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.art-badge{font-family:"SFMono-Regular",Menlo,monospace;font-size:10.5px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
+.art-badge.b-t{border-color:var(--shu);color:var(--shu)}
+.art-badge.b-p{border-color:var(--ai);color:var(--ai)}
+.art-badge.b-f{border-color:var(--boku);color:var(--boku)}
+#art-detail .art-d-hint{color:var(--residue);font-size:12px}
+
+/* legend + frontier + reading */
+.art-grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+@media(max-width:720px){.art-grid2{grid-template-columns:1fr}}
+.art-card{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:15px 17px}
+.art-card h3{font-size:13px;margin:0 0 10px;letter-spacing:.05em;color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+.art-card p{font-size:12.5px;color:var(--muted);margin:6px 0}
+.art-legend-bar{height:14px;border-radius:3px;margin:6px 0 4px}
+.art-legend-lab{display:flex;justify-content:space-between;font-size:10.5px;color:var(--residue);
+  font-family:"SFMono-Regular",Menlo,monospace}
+.art-frontier li{font-size:12.5px;color:var(--muted);margin:5px 0;cursor:pointer;list-style:none}
+.art-frontier li:hover{color:var(--ink)}
+.art-frontier ul{margin:6px 0 0;padding:0}
+.art-frontier .art-fx-cf{font-family:"SFMono-Regular",Menlo,monospace;color:var(--residue);margin-right:8px}
+.art-lin{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.art-lin-row{font-size:11.5px;color:var(--muted);margin:4px 0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+footer.art-f{max-width:1060px;margin:26px auto 0;padding:16px 18px 0;border-top:1px solid var(--line);
+  font-size:11.5px;color:var(--residue)}
+footer.art-f .art-mono{color:var(--muted)}
+</style>
+
+<div id="art-top">
+  <div id="art-depth" class="art-sans">
+    <span>深度</span>
+    <span class="art-dot"></span><span class="art-dot"></span>
+    <span class="art-dot"></span><span class="art-dot on"></span>
+    <span class="art-dot"></span>
+    <span style="margin-left:6px">層3／個・残余</span>
+  </div>
+  <a id="art-up" class="art-sans" href="../index.html">▲ 浮上</a>
+</div>
+
+<div class="art-wrap">
+  <header class="art-h">
+    <div class="art-kick">C08 · DIVERGENCE MATRIX · 6 × 10</div>
+    <h1>発散行列 ヒートマップ</h1>
+    <p><b>6クラスタ</b>（問いの束ね方）× <b>10思考フレーム</b>（掘り方のレンズ）＝ <b>60セル</b>。各セルは発散フェーズで独立に書かれた1本のノートで、約350の種がここから生まれた。</p>
+    <p>色は二つの<b>別々の読み</b>——各ノートの相対的な<b>分量</b>と、編集判断による<b>大胆さ</b>の4段階——を切り替えて示す。両者は単位が異なるため平均も合成もしない。冷たいセルは「書かれなかった場所」ではない。60セルすべてに1本のノートがあり、そこは<b>穏当と評価された</b>、まだ火の弱い交差点である。セルにカーソルを当てると、そこで生まれた代表アイデアが一行で立ち上がる。</p>
+  </header>
+
+  <div class="art-ctrl art-sans">
+    <div class="art-seg" id="art-mode">
+      <button data-m="bold" class="on">大胆さ（4段階）</button>
+      <button data-m="dens">分量（相対）</button>
+    </div>
+    <label class="art-chk"><input type="checkbox" id="art-mk" checked>突破種を標示</label>
+    <span class="art-mode-note" id="art-modenote"></span>
+  </div>
+
+  <div class="art-heatbox">
+    <svg id="art-heat" viewBox="0 0 1064 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="発散行列ヒートマップ"></svg>
+  </div>
+
+  <div id="art-detail" class="art-sans">
+    <div class="art-d-cf" id="art-d-cf">セルを選択</div>
+    <div class="art-d-title" id="art-d-title" style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif">グリッド上のセルにカーソルを合わせる／タップすると、その交差点で生まれた代表アイデアがここに表示されます。</div>
+    <div class="art-d-tags" id="art-d-tags"></div>
+    <div class="art-d-hint" id="art-d-hint" style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin-top:8px"></div>
+  </div>
+
+  <div class="art-grid2">
+    <div class="art-card art-sans">
+      <h3>色の読み — 藍から朱へ</h3>
+      <div class="art-legend-bar" id="art-legbar"></div>
+      <div class="art-legend-lab"><span>冷 · 穏当／小</span><span>中</span><span>熱 · 大胆／大</span></div>
+      <p style="margin-top:10px">冷たい<span style="color:var(--ai)">藍</span>＝穏当・情報的で火の弱いセル（書かれてはいる）。熱い<span style="color:var(--shu)">朱</span>＝物質と政治まで踏み込んだ大胆なセル。研究自身の軸（藍＝情報・計算 → 朱＝建築・物質・政治）を、そのまま温度に写した修辞的な配色である。</p>
+      <div style="margin-top:12px">
+        <div class="art-lin-row"><span class="art-lin" style="background:var(--boku)"></span>墨＝記譜・テキスト（C2 記譜／C5 関連）</div>
+        <div class="art-lin-row"><span class="art-lin" style="background:var(--shu)"></span>朱＝制度・物質・身体（C3 制度／C4 身体）</div>
+        <div class="art-lin-row"><span class="art-lin" style="background:var(--ai)"></span>藍＝横断・計算（C1 中心／C6 アクター）</div>
+      </div>
+    </div>
+    <div class="art-card art-sans art-frontier">
+      <h3>火の弱い5セル — 大胆さが最も穏当な交差点</h3>
+      <p style="margin-top:0">大胆さの評価が最も穏当なセル。いずれも1本のノートが書かれており<b style="color:var(--muted)">（未記述ではない）</b>、突破種が立っていないだけ。さらに掘る余地のある候補だが、穏当＝無価値ではない点に留保する。</p>
+      <ul id="art-frontier-list"></ul>
+    </div>
+  </div>
+
+  <footer class="art-f">
+    <span class="art-mono">出典</span> ／ 発散フェーズ全60ノートと頂点MOCに基づく編集上の要約。<br>
+    <span class="art-mono">分量</span>＝各ノートの文字量をサンプル内で最小-最大正規化した相対値。外部的な「アイデア密度」を意味せず、長い＝濃いではない。<br>
+    <span class="art-mono">大胆さ</span>＝頂点ランキング・旗艦種・最有望種の分布に基づく編集判断の4段階順序評価（1穏当／2中／3強／4突出）。突破標示 ◆旗艦・○最有望・●トップ20種と<b style="color:var(--muted)">同一のシグナル</b>であり、独立した測定ではない。<br>
+    分量と大胆さは単位も次元も異なるため<b style="color:var(--muted)">平均・合成せず</b>、別々の読みとして併置している。
+  </footer>
+</div>
+
+<div id="art-tip"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- data: 6 clusters x 10 frames ---------- */
+var CL = [
+  {id:"C1", name:"中心の問い",  sub:"記述長の保存則そのもの",       lin:"ai"},
+  {id:"C2", name:"記譜・形式",  sub:"グッドマン記譜論・OHCO・JSON", lin:"boku"},
+  {id:"C3", name:"制度・政治",  sub:"BIM義務化・IFC・ピコン",       lin:"shu"},
+  {id:"C4", name:"身体・分類",  sub:"暗黙知・型・デコーダとしての身体", lin:"shu"},
+  {id:"C5", name:"関連・歴史",  sub:"先行研究・カルポ・DIY",        lin:"boku"},
+  {id:"C6", name:"アクター横断", sub:"誰が残余を引き受けるか",       lin:"ai"}
+];
+var FR = [
+  {id:"F1", name:"帰納"}, {id:"F2", name:"演繹"}, {id:"F3", name:"反実仮想"},
+  {id:"F4", name:"系譜学"}, {id:"F5", name:"同型"}, {id:"F6", name:"弁証法"},
+  {id:"F7", name:"現象学"}, {id:"F8", name:"操作主義"}, {id:"F9", name:"極限"},
+  {id:"F10", name:"批判理論"}
+];
+
+/* size(=density proxy, bytes), b(=boldness 0-100), tag('T'top20/'P'最有望/'F'旗艦/''), idea one-liner */
+var D = {
+ C1:{
+  F1:[24230,38,"","残余の化石 — ジャイロイド模型をスキャンし身体が吸収したL(D|M)を掘り出す"],
+  F2:[23696,42,"","残余の連続の方程式：スキーマの掃除は必ず下流の残余増で埋め合わされる"],
+  F3:[24114,40,"","もし残余が真にゼロだったら、模型は生まれた瞬間に死んでいる"],
+  F4:[23993,44,"","WHERE規則の×2.14増は禁止でなく規律権力の顕現である"],
+  F5:[29389,96,"T","保存則は和が一定でなく率-歪みフロンティア R(D) である（規則対基準）"],
+  F6:[28179,72,"F","三体としての保存則 — L(M)+L(W)+L(D|M)＝const"],
+  F7:[21873,30,"","第三の帳簿 L(身体) — 手の黄変は移動しきれなかった残余"],
+  F8:[34374,100,"T","残余をバイト差でなく〈復号者の再構成コスト〉として定義し直す"],
+  F9:[31978,48,"","ρ→∞ の天井 — 記譜が第二の身体になるボルヘス点とL(M)の物質的上限"],
+  F10:[30225,58,"","残余は身体→ファイルでなく〈見える熟練→見えない下請け〉へ移る（南北問題）"]
+ },
+ C2:{
+  F1:[32343,82,"T","充満度＝1バイト摂動の下流波及スペクトル — 分節性を誤読耐性として測る"],
+  F2:[30216,55,"","共役定理：充満度は保存量 L(D|M) を記譜の側から見た同一量である"],
+  F3:[30462,40,"","もし充満／分節が真の二値なら、記譜密度という研究対象は存在しない"],
+  F4:[32106,46,"","充満／分節は密度でなく〈意味あるノイズと無意味な残余の政治的線引き〉"],
+  F5:[30819,84,"T","統語的分節性は誤り訂正符号の最小距離（球充填）そのものである"],
+  F6:[29026,72,"F","密度記譜 — 充満性それ自体を分節的に書く"],
+  F7:[35041,50,"","充満性は量でなく〈身体の従属的気づきに住み込ませる度合い〉である"],
+  F8:[37157,62,"","他筆性を、記譜だけから複数の作り手が再生産したときの一致率で測る"],
+  F9:[33854,52,"","分節数 n→∞ の相転移 — 他筆性は有限分節でしか生き残れない"],
+  F10:[42856,60,"","他筆化とはクラフトの共有地の囲い込み — 自筆的/他筆的は所有権レジーム"]
+ },
+ C3:{
+  F1:[30342,44,"","受け皿の降下は保存されない：Proxyを削ると下位で残余チャネルが再開口する"],
+  F2:[36499,64,"","却下理由の相転移定理：データ審査開始が差戻しの重心を機械デコーダへ移す"],
+  F3:[33202,80,"P","もし審査が構造→表層で降りていたら、図面審査期という政治的猶予はなかった"],
+  F4:[32977,50,"","IFCの成長ベクトル(653→876)は委員会に座る者の関心の堆積図である"],
+  F5:[27262,52,"","Pset/Proxyの二重経済はデ・ソートの死んだ資本と土地登記フォーマル化そのもの"],
+  F6:[36395,72,"F","監査劇場 — 機械に見えることは可視性の第三体制である"],
+  F7:[36402,42,"","Proxyへの投函は残余の排除を〈指が代行する一瞬の明け渡し〉として生きられる"],
+  F8:[37599,66,"","申請しにくさ(unfileability)を Proxy率＋審査差戻し回数で測る"],
+  F9:[38232,58,"","審査自動化率 τ→1 の極限 — 法的に存在する建築はスキーマの前像に収縮する"],
+  F10:[46872,68,"","表層→構造の段階性そのものが同意調達の統治技術 — 茹でガエルの設計"]
+ },
+ C4:{
+  F1:[33959,54,"","分類のブレを一つの数字に：折り紙の面を複数人にラベル付けさせ食い違い率を測る"],
+  F2:[42677,66,"","デコーダ厚み定理：再現される残余誤差は下流の身体デコーダの訓練量に反比例"],
+  F3:[38134,90,"T","もしスキーマが無ければ残余も無い：残余はスキーマが創造し担い手を指名する"],
+  F4:[43980,56,"","「暗黙知」という概念自体が冷戦の中央計画批判から生まれた武器である"],
+  F5:[43617,58,"","folding面の型割り当ては平均律の異名同音と同型、IFCは文脈なき絶対音高"],
+  F6:[41157,72,"F","切断の政治 — 離散分類はどこで何段目に切るかが配分を決める"],
+  F7:[40593,48,"","依存型は手が先に評価済み — 位置価を読むのは認知でなく指である"],
+  F8:[40839,68,"","暗黙知の量を、実演チャネルと言語チャネルの再現精度差として測る"],
+  F9:[38978,50,"","ρ→∞ で分類は消えて在庫になる — 分類は中間 ρ でしか存在しない"],
+  F10:[63394,64,"","path は分類の政治を位相的事実へ蒸発させる — HoTTの優雅さは脱政治化装置"]
+ },
+ C5:{
+  F1:[38055,46,"","mimiumを clone し言語コアと標準ライブラリのバイト比で「急になる坂」を曲線化"],
+  F2:[35179,64,"","カプセル化–脱技能定理：カプセル化深度が上がるほど脱技能量は単調増大する"],
+  F3:[38681,80,"P","もしGROOVE的抽象が凝固していたら：IFCの排他分類は暫定的選択にすぎない"],
+  F4:[34944,52,"","カルポのデジタル・ターン時代区分こそ権力の産物 — 記述長の再配分イベント"],
+  F5:[43388,56,"","UGenの凝固は分子生物学の凍結された偶然と同型、隔離ニッチを予測する"],
+  F6:[43321,72,"F","切断点の設計としての自作 — 坂をどこに誰のために置くかは選べる"],
+  F7:[33394,40,"","自作とは〈ありえたかもしれない現在〉の身体的再演である"],
+  F8:[38881,58,"","わかりやすさが身体経験を覆う、を再構成誤差で測る"],
+  F9:[35378,46,"","凝固は速度である — τ を0と∞へ飛ばすと歴史はスキーマ硬化の一次反応"],
+  F10:[45473,62,"","松浦の〈自作すれば奪還できる〉は余暇・資本・技能を持つ身体だけの特権である"]
+ },
+ C6:{
+  F1:[43697,92,"T","RFIログを有向グラフに符号化すれば〈誰の漏れを誰が引き受けたか〉が隣接行列に"],
+  F2:[38443,86,"P","アクター網キルヒホッフ定理：全アクターが引き受ける残余の総和は不変である"],
+  F3:[34703,48,"","もし確認審査官がいなければ、残余は時間的に後退し居住者・FMへ直行する"],
+  F4:[35825,50,"","施工者＝残余の最終デコーダは技術的必然でなく〈作者権を奪われた敗北〉の裏面"],
+  F5:[42320,60,"","残余の担い手はアシュビーの必要多様性の法則の〈多様性吸収体〉と同型である"],
+  F6:[37392,88,"T","残余は権力勾配を下る — 保存則に階級構造を接ぐ第四命題T4"],
+  F7:[38029,46,"","保存則が不可視なのは継ぎ目の非対称ゆえ — どの身体も総量を経験しない"],
+  F8:[41814,90,"T","残余の最終デコーダを摂動注入実験で同定：訂正カスケードが止まった身体"],
+  F9:[47946,58,"","N を1と∞へ飛ばすと、残余はアクターの中でなく〈間の界面〉に宿る"],
+  F10:[54087,70,"","残余は権力勾配を下りいつも同じ床に溜まる — 保存則には下流投棄の向きがある"]
+ }
+};
+
+var TAGNAME = {T:"トップ20種",P:"最有望種",F:"旗艦種"};
+
+/* 分量: relative char-volume, min-max within the 60-note sample. No external meaning. */
+var SZMIN=21000, SZMAX=63400;
+function densOf(sz){ return Math.max(0,Math.min(100, (sz-SZMIN)/(SZMAX-SZMIN)*100 )); }
+
+/* 大胆さ: 4-level ordinal rubric derived from the SAME editorial ranking as the
+   T/P/F breakthrough markers. 1 穏当 / 2 中 / 3 強 / 4 突出. Not an independent,
+   continuous measurement — the raw 2-digit score is never shown. */
+function boldLevel(b){ return b>=80?4 : b>=60?3 : b>=45?2 : 1; }
+var BOLDT  = {1:0.20, 2:0.45, 3:0.68, 4:0.92};   /* ordinal level -> color position */
+var BOLDNM = {1:"穏当", 2:"中", 3:"強", 4:"突出"};
+
+/* per-mode display metric. The two modes are NOT fused into one scalar. */
+function metric(cell, mode){
+  if(mode==="dens"){
+    var d=densOf(cell[0]);
+    return {t:0.06+0.94*d/100, label:String(Math.round(d)), bar:d/100};
+  }
+  var lv=boldLevel(cell[1]);
+  return {t:BOLDT[lv], label:String(lv), bar:lv/4, level:lv};
+}
+
+/* ---------- color ramp: 冷/穏当(dark)→藍→墨→朱 ---------- */
+var STOPS = [
+  [0.00, 0x14,0x14,0x0f],
+  [0.22, 0x1c,0x2e,0x43],
+  [0.42, 0x2f,0x58,0x78],
+  [0.58, 0x63,0x6b,0x66],
+  [0.78, 0xb2,0x55,0x3a],
+  [1.00, 0xe0,0x62,0x3f]
+];
+function ramp(t){
+  t=Math.max(0,Math.min(1,t));
+  for(var i=0;i<STOPS.length-1;i++){
+    var a=STOPS[i], b=STOPS[i+1];
+    if(t>=a[0] && t<=b[0]){
+      var u=(t-a[0])/(b[0]-a[0]);
+      var r=Math.round(a[1]+(b[1]-a[1])*u);
+      var g=Math.round(a[2]+(b[2]-a[2])*u);
+      var bl=Math.round(a[3]+(b[3]-a[3])*u);
+      return "rgb("+r+","+g+","+bl+")";
+    }
+  }
+  return "rgb(224,98,63)";
+}
+function lum(t){ /* rough luminance for text contrast */
+  var m=ramp(t).match(/\d+/g);
+  return (0.299*m[0]+0.587*m[1]+0.114*m[2])/255;
+}
+
+/* ---------- SVG build ---------- */
+var SVGNS="http://www.w3.org/2000/svg";
+var svg=document.getElementById("art-heat");
+var LX=158, TY=100, CW=76, CH=64, GAP=3;
+var GRIDW=FR.length*CW, GRIDH=CL.length*CH;
+var BARW=90, BARH=66;
+
+function el(tag,at,txt){
+  var e=document.createElementNS(SVGNS,tag);
+  for(var k in at) e.setAttribute(k,at[k]);
+  if(txt!=null) e.textContent=txt;
+  return e;
+}
+
+var cellEls=[];   // {c,f,g,rect,txt,cell}
+var colLabEls=[], rowLabEls=[];
+var mode="bold", showMk=true;
+
+function build(){
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  cellEls=[]; colLabEls=[]; rowLabEls=[];
+
+  /* axis titles */
+  svg.appendChild(el("text",{x:LX+GRIDW/2,y:22,"text-anchor":"middle","font-size":11,class:"art-axtitle"},"10 思考フレーム  F1 → F10"));
+  var yt=el("text",{x:20,y:TY+GRIDH/2,"font-size":11,class:"art-axtitle","text-anchor":"middle",transform:"rotate(-90 20 "+(TY+GRIDH/2)+")"},"6 クラスタ");
+  svg.appendChild(yt);
+
+  /* frame (col) labels */
+  FR.forEach(function(fr,j){
+    var cx=LX+j*CW+CW/2;
+    var g=el("g",{});
+    var t1=el("text",{x:cx,y:TY-30,"text-anchor":"middle","font-size":13,class:"art-flab art-mono","data-col":j},fr.id);
+    var t2=el("text",{x:cx,y:TY-14,"text-anchor":"middle","font-size":11,class:"art-flab","data-col":j},fr.name);
+    t1.style.fontFamily='"SFMono-Regular",Menlo,monospace';
+    t2.style.fontFamily='"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
+    g.appendChild(t1);g.appendChild(t2);
+    svg.appendChild(g);
+    colLabEls[j]=[t1,t2];
+  });
+
+  /* cluster (row) labels */
+  CL.forEach(function(cl,i){
+    var cy=TY+i*CH+CH/2;
+    var linc = cl.lin==="shu"?"var(--shu)":cl.lin==="boku"?"var(--boku)":"var(--ai)";
+    svg.appendChild(el("rect",{x:LX-10,y:cy-CH/2+GAP,width:4,height:CH-2*GAP,fill:linc,rx:1,opacity:.85}));
+    var t1=el("text",{x:LX-18,y:cy-6,"text-anchor":"end","font-size":13,class:"art-clab","data-row":i},cl.id+" "+cl.name);
+    var t2=el("text",{x:LX-18,y:cy+10,"text-anchor":"end","font-size":10,class:"art-clab","data-row":i},cl.sub);
+    t1.style.fontFamily='"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
+    t2.style.fontFamily='"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
+    t2.setAttribute("fill","var(--residue)");
+    svg.appendChild(t1);svg.appendChild(t2);
+    rowLabEls[i]=[t1,t2];
+  });
+
+  /* cells */
+  CL.forEach(function(cl,i){
+    FR.forEach(function(fr,j){
+      var cell=D[cl.id][fr.id];
+      var x=LX+j*CW+GAP/2, y=TY+i*CH+GAP/2, w=CW-GAP, h=CH-GAP;
+      var g=el("g",{class:"art-cell"});
+      var rect=el("rect",{x:x,y:y,width:w,height:h,rx:3,fill:"#000"});
+      var txt=el("text",{x:x+w/2,y:y+h/2,class:"art-celltxt","font-size":12},"");
+      g.appendChild(rect); g.appendChild(txt);
+      /* marker placeholder */
+      var mk=el("text",{x:x+w-8,y:y+13,"text-anchor":"end","font-size":11,class:"art-mono","pointer-events":"none"},"");
+      mk.style.fontFamily='"SFMono-Regular",Menlo,monospace';
+      g.appendChild(mk);
+      svg.appendChild(g);
+      var rec={c:i,f:j,cl:cl,fr:fr,cell:cell,g:g,rect:rect,txt:txt,mk:mk};
+      cellEls.push(rec);
+      g.addEventListener("mouseenter",function(){ hover(rec); });
+      g.addEventListener("mousemove",function(ev){ moveTip(ev,rec); });
+      g.addEventListener("mouseleave",function(){ unhover(); });
+      g.addEventListener("click",function(){ pin(rec); });
+    });
+  });
+
+  /* right marginal bars (per cluster mean) + bottom (per frame mean) */
+  var mg=el("g",{id:"art-mbars"});
+  svg.appendChild(mg);
+  window.__mbars=mg;
+
+  /* bottom axis note */
+  svg.appendChild(el("text",{x:LX+GRIDW+8,y:TY-30,"font-size":9,class:"art-mono",fill:"var(--residue)"},"行平均"));
+  svg.appendChild(el("text",{x:LX-4,y:TY+GRIDH+BARH-6,"font-size":9,class:"art-mono",fill:"var(--residue)","text-anchor":"end"},"列平均"));
+
+  paint();
+}
+
+function paint(){
+  var mg=window.__mbars;
+  while(mg.firstChild) mg.removeChild(mg.firstChild);
+
+  cellEls.forEach(function(r){
+    var m=metric(r.cell,mode);
+    r.rect.setAttribute("fill",ramp(m.t));
+    r.txt.textContent=m.label;
+    r.txt.setAttribute("fill", lum(m.t)>0.55?"#141410":"rgba(236,231,219,.92)");
+    /* breakthrough marker (same editorial signal as 大胆さ) */
+    var tag=r.cell[2];
+    if(showMk && tag){
+      r.mk.textContent = tag==="F"?"◆": tag==="P"?"○":"●";
+      r.mk.setAttribute("fill", tag==="T"?"#fff": tag==="P"?"var(--ai)":"var(--boku)");
+      r.mk.setAttribute("opacity", lum(m.t)>0.55?0.85:1);
+    } else { r.mk.textContent=""; }
+  });
+
+  /* marginal means, each on its own mode scale (rough aggregate; ordinal for 大胆さ) */
+  var rowVals=[], colVals=[];
+  CL.forEach(function(cl,i){
+    var s=0; FR.forEach(function(fr){ s+=metric(D[cl.id][fr.id],mode).bar; });
+    rowVals[i]=s/FR.length;
+  });
+  FR.forEach(function(fr,j){
+    var s=0; CL.forEach(function(cl){ s+=metric(D[cl.id][fr.id],mode).bar; });
+    colVals[j]=s/CL.length;
+  });
+  var rowMx=Math.max.apply(null,rowVals), colMax=Math.max.apply(null,colVals);
+  function barNum(mn){ return (mode==="bold")? (mn*4).toFixed(1) : String(Math.round(mn*100)); }
+
+  /* right bars (row / cluster) */
+  CL.forEach(function(cl,i){
+    var cy=TY+i*CH+CH/2, mn=rowVals[i];
+    mg.appendChild(el("rect",{x:LX+GRIDW+10,y:cy-9,width:BARW,height:18,fill:"#1d1d21",rx:2}));
+    mg.appendChild(el("rect",{x:LX+GRIDW+10,y:cy-9,width:mn*BARW,height:18,fill:ramp(mn),rx:2}));
+    var tv=el("text",{x:LX+GRIDW+10+BARW+6,y:cy+4,"font-size":10,class:"art-mono",fill:(Math.abs(mn-rowMx)<0.001?"var(--shu)":"var(--muted)")},barNum(mn));
+    tv.style.fontFamily='"SFMono-Regular",Menlo,monospace';
+    mg.appendChild(tv);
+  });
+  /* bottom bars (col / frame) */
+  FR.forEach(function(fr,j){
+    var cx=LX+j*CW+CW/2, mn=colVals[j];
+    var bh=mn*(BARH-16);
+    var y0=TY+GRIDH+6;
+    mg.appendChild(el("rect",{x:cx-CW/2+6,y:y0,width:CW-12,height:BARH-16,fill:"#1d1d21",rx:2}));
+    mg.appendChild(el("rect",{x:cx-CW/2+6,y:y0+(BARH-16-bh),width:CW-12,height:bh,fill:ramp(mn),rx:2}));
+    var tv=el("text",{x:cx,y:y0+BARH-3,"font-size":10,class:"art-mono","text-anchor":"middle",fill:(Math.abs(mn-colMax)<0.001?"var(--shu)":"var(--muted)")},barNum(mn));
+    tv.style.fontFamily='"SFMono-Regular",Menlo,monospace';
+    mg.appendChild(tv);
+  });
+
+  buildFrontier();
+}
+
+/* ---------- interaction ---------- */
+var tip=document.getElementById("art-tip");
+var pinned=null;
+
+function hover(r){
+  cellEls.forEach(function(o){ o.g.classList.toggle("dim", o.c!==r.c && o.f!==r.f); });
+  highlightLabels(r.c,r.f,true);
+  showTip(r);
+  if(!pinned) showDetail(r);
+}
+function unhover(){
+  cellEls.forEach(function(o){ o.g.classList.remove("dim"); });
+  highlightLabels(-1,-1,false);
+  tip.style.opacity=0;
+  if(pinned) showDetail(pinned);
+}
+function highlightLabels(ri,fj,on){
+  rowLabEls.forEach(function(a,i){ a.forEach(function(t){ t.classList.toggle("hot", on&&i===ri); }); });
+  colLabEls.forEach(function(a,j){ a.forEach(function(t){ t.classList.toggle("hot", on&&j===fj); }); });
+}
+function showTip(r){
+  var lv=boldLevel(r.cell[1]), d=Math.round(densOf(r.cell[0]));
+  var tag=r.cell[2];
+  var tagline = tag? '<div class="art-tip-meta" style="color:'+(tag==="T"?"var(--shu)":tag==="P"?"var(--ai)":"var(--boku)")+'">◈ '+TAGNAME[tag]+'</div>' : "";
+  tip.innerHTML='<div class="art-tip-cf">'+r.cl.id+' × '+r.fr.id+'　'+r.cl.name+' × '+r.fr.name+'</div>'+
+    '<div class="art-tip-idea">'+r.cell[3]+'</div>'+
+    '<div class="art-tip-meta">大胆さ Lv'+lv+'・'+BOLDNM[lv]+' ／ 相対分量 '+d+'</div>'+tagline;
+  tip.style.opacity=1;
+}
+function moveTip(ev){
+  var pad=16, w=tip.offsetWidth||280, h=tip.offsetHeight||90;
+  var x=ev.clientX+pad, y=ev.clientY+pad;
+  if(x+w>window.innerWidth-8) x=ev.clientX-w-pad;
+  if(y+h>window.innerHeight-8) y=ev.clientY-h-pad;
+  tip.style.left=x+"px"; tip.style.top=y+"px";
+}
+function pin(r){ pinned=r; showDetail(r); }
+function showDetail(r){
+  document.getElementById("art-d-cf").textContent = r.cl.id+" × "+r.fr.id+"　—　"+r.cl.name+" × "+r.fr.name;
+  document.getElementById("art-d-title").textContent = r.cell[3];
+  var lv=boldLevel(r.cell[1]), d=Math.round(densOf(r.cell[0]));
+  var tags=document.getElementById("art-d-tags");
+  tags.innerHTML="";
+  var b1=document.createElement("span"); b1.className="art-badge"; b1.textContent="大胆さ Lv"+lv+"・"+BOLDNM[lv]; tags.appendChild(b1);
+  var b2=document.createElement("span"); b2.className="art-badge"; b2.textContent="相対分量 "+d; tags.appendChild(b2);
+  if(r.cell[2]){
+    var bt=document.createElement("span");
+    bt.className="art-badge b-"+r.cell[2].toLowerCase();
+    bt.textContent=(r.cell[2]==="F"?"◆ ":r.cell[2]==="P"?"○ ":"● ")+TAGNAME[r.cell[2]];
+    tags.appendChild(bt);
+  }
+  var hint=document.getElementById("art-d-hint");
+  if(r.cell[2]==="T") hint.textContent="頂点ランキング上位の突破種を含むセル。測定系・保存則の背骨を成す。";
+  else if(r.cell[2]) hint.textContent="旗艦／最有望の種を含むセル。";
+  else if(lv<=1) hint.textContent="穏当と評価されたセル。未記述ではなく、突破種が立っていないだけ。掘り直す余地はあるが、低評価＝無価値ではない。";
+  else hint.textContent="";
+}
+function modeLabel(){ return mode==="dens"?"分量":"大胆さ"; }
+
+/* ---------- frontier list (5 lowest 大胆さ; tie-break by 分量) ---------- */
+function buildFrontier(){
+  var arr=[];
+  CL.forEach(function(cl,i){ FR.forEach(function(fr,j){
+    var c=D[cl.id][fr.id];
+    arr.push({cl:cl,fr:fr,cell:c,lv:boldLevel(c[1]),d:densOf(c[0]),c:i,f:j});
+  });});
+  arr.sort(function(a,b){return (a.lv-b.lv)||(a.d-b.d);});
+  var ul=document.getElementById("art-frontier-list");
+  ul.innerHTML="";
+  arr.slice(0,5).forEach(function(o){
+    var li=document.createElement("li");
+    li.innerHTML='<span class="art-fx-cf">'+o.cl.id+'×'+o.fr.id+' · Lv'+o.lv+'</span>'+o.cell[3];
+    li.addEventListener("mouseenter",function(){
+      var rec=cellEls[o.c*FR.length+o.f];
+      hover(rec);
+    });
+    li.addEventListener("mouseleave",unhover);
+    li.addEventListener("click",function(){ var rec=cellEls[o.c*FR.length+o.f]; pin(rec); document.getElementById("art-detail").scrollIntoView({behavior:"smooth",block:"center"});});
+    ul.appendChild(li);
+  });
+}
+
+/* ---------- controls ---------- */
+document.getElementById("art-mode").addEventListener("click",function(ev){
+  var b=ev.target.closest("button"); if(!b) return;
+  mode=b.getAttribute("data-m");
+  [].forEach.call(this.querySelectorAll("button"),function(x){x.classList.toggle("on",x===b);});
+  document.getElementById("art-modenote").textContent =
+    mode==="dens"?"— 各ノートの相対分量（サンプル内 最小-最大）。長い＝濃いではない。":
+    "— 大胆さの4段階（1穏当・2中・3強・4突出）。突破標示と同一シグナル。冷たい＝穏当評価であり未記述ではない。";
+  paint();
+  if(pinned) showDetail(pinned);
+});
+document.getElementById("art-mk").addEventListener("change",function(){ showMk=this.checked; paint(); });
+
+/* legend bar gradient */
+(function(){
+  var lb=document.getElementById("art-legbar");
+  var stops=[];
+  for(var i=0;i<=10;i++){ stops.push(ramp(i/10)+" "+(i*10)+"%"); }
+  lb.style.background="linear-gradient(90deg,"+stops.join(",")+")";
+})();
+
+document.getElementById("art-modenote").textContent="— 大胆さの4段階（1穏当・2中・3強・4突出）。突破標示と同一シグナル。冷たい＝穏当評価であり未記述ではない。";
+build();
+})();
+</script>
+
+</body>
+</html>

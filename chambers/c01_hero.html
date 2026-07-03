@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#0e0e10;color:#ece7db}</style>
+</head>
+<body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一文の圧縮 — 保存則</title>
+<style>
+:root{
+  --bg:#0e0e10; --ink:#ece7db; --muted:#8b857a;
+  --ai:#6f9fd8; --shu:#d95a3c; --boku:#cfc8b8; --residue:#6b6660;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  --mono:"SFMono-Regular",Menlo,monospace;
+  --sans:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+body{
+  font-family:var(--serif); line-height:1.85;
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+.art-wrap{max-width:1000px;margin:0 auto;padding:0 22px 120px}
+
+/* ---- 深度インジケータ / 浮上 ---- */
+.art-topbar{
+  position:sticky;top:0;z-index:20;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 22px;max-width:1000px;margin:0 auto;
+  background:linear-gradient(180deg,rgba(14,14,16,.96),rgba(14,14,16,.7) 70%,transparent);
+  font-family:var(--sans);font-size:11px;letter-spacing:.14em;
+}
+.art-depth{display:flex;gap:5px;align-items:center;color:var(--muted)}
+.art-depth .art-dot{width:7px;height:7px;border-radius:50%;border:1px solid var(--muted);opacity:.5}
+.art-depth .art-dot.on{background:var(--ink);border-color:var(--ink);opacity:1;box-shadow:0 0 8px rgba(236,231,219,.5)}
+.art-depth b{color:var(--ink);font-weight:400;margin-right:6px;letter-spacing:.05em}
+.art-up{color:var(--muted);text-decoration:none;border:1px solid rgba(139,133,122,.35);
+  padding:4px 10px;border-radius:2px;transition:.3s}
+.art-up:hover{color:var(--ink);border-color:var(--ink)}
+
+/* ---- HERO ---- */
+.art-hero{padding:56px 0 30px;text-align:center;min-height:74vh;display:flex;flex-direction:column;justify-content:center}
+.art-kicker{font-family:var(--sans);font-size:12px;letter-spacing:.34em;color:var(--muted);
+  text-transform:none;margin-bottom:30px}
+.art-kicker span{color:var(--boku)}
+
+/* 圧縮された一文 */
+.art-sentence{
+  font-size:clamp(21px,4.4vw,40px);line-height:1.6;letter-spacing:.02em;
+  font-weight:400;margin:0 auto;max-width:20em;position:relative;
+}
+.art-sentence .w{display:inline;transition:letter-spacing 1.1s cubic-bezier(.2,.7,.2,1),color 1.1s}
+.art-sentence.art-compressed .w{letter-spacing:-.16em;color:var(--muted);filter:blur(.3px)}
+.art-sentence .kept{color:var(--ink)}
+.art-sentence .lost{color:var(--residue)}
+.art-sentence .kept.hl{color:var(--boku)}
+.art-sentence .lost.hl{color:var(--shu)}
+.art-strike{position:relative}
+.art-strike::after{content:"";position:absolute;left:-.05em;right:-.05em;top:56%;height:1px;
+  background:repeating-linear-gradient(90deg,var(--residue) 0 4px,transparent 4px 7px);
+  transform:scaleX(0);transform-origin:left;transition:transform 1s .3s}
+.art-sentence.art-open .art-strike::after{transform:scaleX(1)}
+
+.art-hero-cap{margin-top:34px;font-family:var(--sans);font-size:12.5px;letter-spacing:.05em;color:var(--muted)}
+.art-hero-cap kbd{font-family:var(--mono);font-size:11px;background:rgba(207,200,184,.09);
+  border:1px solid rgba(139,133,122,.3);border-radius:3px;padding:1px 6px;color:var(--boku)}
+.art-replay{margin-top:16px;font-family:var(--sans);font-size:11.5px;letter-spacing:.12em;color:var(--muted);
+  background:none;border:1px solid rgba(139,133,122,.35);border-radius:2px;padding:6px 14px;cursor:pointer;transition:.3s}
+.art-replay:hover{color:var(--ink);border-color:var(--ink)}
+
+/* ---- section scaffolding ---- */
+.art-sec{margin-top:96px;opacity:0;transform:translateY(26px);transition:opacity 1.1s,transform 1.1s}
+.art-sec.art-in{opacity:1;transform:none}
+.art-h{font-family:var(--sans);font-size:12px;letter-spacing:.28em;color:var(--muted);margin-bottom:4px}
+.art-h b{color:var(--ink);font-weight:400}
+.art-lead{font-size:clamp(16px,2.3vw,20px);line-height:1.9;max-width:34em;color:var(--ink);margin:14px 0 30px}
+.art-lead .mono{font-family:var(--mono);font-size:.86em;color:var(--boku);letter-spacing:.02em}
+.art-ai{color:var(--ai)} .art-shu{color:var(--shu)} .art-boku{color:var(--boku)}
+
+.art-figframe{border:1px solid rgba(139,133,122,.22);border-radius:4px;background:rgba(255,255,255,.012);padding:6px}
+.art-svgwrap{width:100%;overflow-x:auto}
+svg{display:block;width:100%;height:auto}
+.art-fignote{font-family:var(--sans);font-size:11px;color:var(--muted);letter-spacing:.04em;
+  margin:10px 4px 2px;line-height:1.7}
+.art-fignote b{color:var(--boku);font-weight:400}
+
+/* ---- 保存則 slider ---- */
+.art-cons{display:grid;grid-template-columns:1fr;gap:8px}
+.art-steps{display:flex;justify-content:space-between;font-family:var(--sans);font-size:10.5px;
+  letter-spacing:.03em;color:var(--muted);margin:2px 2px 0;flex-wrap:wrap;gap:4px}
+.art-steps span{cursor:pointer;transition:.25s;white-space:nowrap;padding:2px 0}
+.art-steps span.on{color:var(--ink)}
+.art-range{-webkit-appearance:none;appearance:none;width:100%;height:2px;background:rgba(139,133,122,.4);outline:none;margin:16px 0 6px}
+.art-range::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+  background:var(--ink);cursor:pointer;box-shadow:0 0 0 4px rgba(236,231,219,.12)}
+.art-range::-moz-range-thumb{width:16px;height:16px;border:none;border-radius:50%;background:var(--ink);cursor:pointer}
+.art-readout{display:flex;gap:22px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:6px}
+.art-readout b{font-weight:400}
+.art-readout .lm{color:var(--ai)} .art-readout .ldm{color:var(--shu)} .art-readout .tot{color:var(--boku)}
+
+/* ---- 三命題 cards ---- */
+.art-props{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px}
+.art-card{border:1px solid rgba(139,133,122,.22);border-radius:4px;padding:18px 16px 20px;background:rgba(255,255,255,.014);
+  position:relative;overflow:hidden}
+.art-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,var(--muted))}
+.art-card.t1{--c:var(--ai)} .art-card.t2{--c:var(--boku)} .art-card.t3{--c:var(--shu)}
+.art-card .tag{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--c)}
+.art-card h3{font-size:17px;font-weight:400;margin:6px 0 8px;letter-spacing:.02em}
+.art-card p{font-size:13.5px;line-height:1.85;color:var(--ink);margin:0}
+.art-card .gen{font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--muted);margin-top:12px}
+.art-card .drv{font-family:var(--mono);font-size:10px;line-height:1.65;color:var(--muted);
+  margin-top:11px;padding-top:9px;border-top:1px dashed rgba(107,102,96,.4)}
+.art-card .drv b{color:var(--c,var(--boku));font-weight:400}
+
+/* ---- lineage legend ---- */
+.art-leg{display:flex;gap:20px;flex-wrap:wrap;font-family:var(--sans);font-size:11.5px;color:var(--muted);margin-top:22px;letter-spacing:.03em}
+.art-leg span{display:inline-flex;align-items:center;gap:7px}
+.art-leg i{width:11px;height:11px;border-radius:2px;display:inline-block}
+
+.art-foot{margin-top:100px;padding-top:26px;border-top:1px dashed rgba(107,102,96,.5);
+  font-family:var(--sans);font-size:12px;color:var(--muted);letter-spacing:.03em;line-height:1.9;text-align:center}
+.art-foot b{color:var(--boku);font-weight:400}
+
+@media(max-width:660px){
+  .art-props{grid-template-columns:1fr}
+  .art-hero{min-height:64vh;padding-top:34px}
+}
+@media(prefers-reduced-motion:reduce){
+  *{transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
+</style>
+
+<div class="art-topbar">
+  <div class="art-depth">
+    <b>深度</b>
+    <span class="art-dot on"></span><span class="art-dot"></span><span class="art-dot"></span>
+    <span class="art-dot"></span><span class="art-dot"></span>
+    <span style="margin-left:8px">層0 ／ 外観・圧縮</span>
+  </div>
+  <a class="art-up" href="../index.html">▲ 浮上</a>
+</div>
+
+<div class="art-wrap">
+
+  <!-- ================= HERO ================= -->
+  <section class="art-hero">
+    <div class="art-kicker">記述長の保存則 &nbsp;·&nbsp; <span>研究全体を一文へ畳む</span></div>
+
+    <div class="art-sentence art-compressed" id="artSentence" aria-label="情報を構造化するとき、記述されなかったものは消えるのではなく、担い手を替えて残る">
+      <span class="w kept">情報を構造化するとき、</span><span class="w lost art-strike">記述されなかったもの</span><span class="w lost">は</span><span class="w lost">消えるのではなく、</span><span class="w kept">担い手を替えて</span><span class="w kept">残る。</span>
+    </div>
+
+    <div class="art-hero-cap">
+      一文は<kbd>圧縮</kbd>されている。ほどく操作は演繹ではない——<span class="art-boku">読み手が最小前提を補い</span>、三つの命題 <span class="art-ai">T1</span>／<span class="art-boku">T2</span>／<span class="art-shu">T3</span> を再構成する。<br>
+      <span style="opacity:.8">（自説どおり解凍は残余を落とす。一文が三命題を「含意する」と言えば、その瞬間に「簡潔さは読み手の厚みの関数」という自説に反する。）</span>
+    </div>
+    <div><button class="art-replay" id="artReplay">↺ もう一度 畳む→ほどく</button></div>
+  </section>
+
+  <!-- ================= 圧縮とデコーダ (図) ================= -->
+  <section class="art-sec" data-sec>
+    <div class="art-h"><b>圧縮</b> ／ 記譜 M と 残余 L(D|M)</div>
+    <p class="art-lead">
+      建つ建築 <span class="mono">D</span> を、図面・BIM・コードという<span class="art-boku">記譜 <span class="mono">M</span></span>へ通す。
+      通り抜けた線が <span class="mono">M</span>。通れなかった一切は消えない——下の<span class="art-shu">溝＝残余 <span class="mono">L(D|M)</span></span>に落ち、
+      誰かの身体が<b class="art-boku">担い手</b>として引き受ける。
+    </p>
+    <div class="art-figframe">
+      <div class="art-svgwrap">
+        <svg id="artComp" viewBox="0 0 1000 420" role="img" aria-label="圧縮の図：密な世界Dが記譜Mへ圧縮され、残余が下の溝に落ちる">
+          <defs>
+            <linearGradient id="artGate" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#cfc8b8" stop-opacity="0"/>
+              <stop offset=".5" stop-color="#cfc8b8" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#cfc8b8" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- labels -->
+          <text x="150" y="40" fill="#8b857a" font-family="var(--sans)" font-size="13" letter-spacing="2" text-anchor="middle">世界 D（充満）</text>
+          <text x="150" y="58" fill="#6b6660" font-family="var(--mono)" font-size="10.5" text-anchor="middle">意味担持的微差の密度</text>
+          <text x="640" y="40" fill="#cfc8b8" font-family="var(--sans)" font-size="13" letter-spacing="2" text-anchor="middle">記譜 M（書かれた）</text>
+          <text x="640" y="58" fill="#6b6660" font-family="var(--mono)" font-size="10.5" text-anchor="middle">L(M)</text>
+
+          <!-- gate -->
+          <rect x="470" y="70" width="6" height="210" fill="url(#artGate)"/>
+          <text x="473" y="300" fill="#8b857a" font-family="var(--sans)" font-size="11" text-anchor="middle" letter-spacing="1">記譜の門</text>
+
+          <!-- M line target -->
+          <line x1="540" y1="175" x2="740" y2="175" stroke="#cfc8b8" stroke-width="1" stroke-opacity="0" id="artMline"/>
+
+          <!-- residue trough -->
+          <path d="M60,352 H940" stroke="#6b6660" stroke-width="1" stroke-dasharray="4 6" fill="none"/>
+          <text x="500" y="404" fill="#d95a3c" font-family="var(--sans)" font-size="12" letter-spacing="2" text-anchor="middle">残余 L(D|M) ＝ 担い手が引き受ける（訓練された身体・現場慣習・標準仕様）</text>
+
+          <g id="artMarks"></g>
+        </svg>
+      </div>
+      <div class="art-fignote">
+        図の線の<b>約8割</b>は門を通れず残余へ落ちる。圧縮率の高さは記譜の手柄ではなく、
+        <b>デコーダ側（身体・慣習）に蓄積された知の厚み</b>の関数である。
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 保存則 slider ================= -->
+  <section class="art-sec" data-sec>
+    <div class="art-h"><b>保存則</b> ／ 総量 L(M)+L(D|M) ＝一定（作業仮説）</div>
+    <p class="art-lead">
+      表現形式を選ぶことは、総量を減らすことではない。<span class="art-ai">記譜 L(M)</span> と <span class="art-shu">残余 L(D|M)</span> の
+      <b class="art-boku">配分</b>を決めているだけだ。スライドさせると、一方が肥え他方が痩せる——だが総和は動かない。
+      <b class="art-boku">情報は消えず、保管場所が身体からファイルへ移る</b>。<br>
+      <span style="color:var(--muted);font-size:.9em">——ただし一文が保証するのは「消えず残る」という質的主張まで。総和が厳密に一定という量的保存は演繹ではなく、測定に付す<b class="art-boku">仮説</b>だ（弱くは「残余は非増加」）。</span>
+    </p>
+    <div class="art-figframe art-cons">
+      <div class="art-steps" id="artSteps">
+        <span data-i="0" class="on">スケッチ</span>
+        <span data-i="1">基本設計図</span>
+        <span data-i="2">実施設計図</span>
+        <span data-i="3">BIM(LOD高)</span>
+        <span data-i="4">g-code直接生成</span>
+      </div>
+      <div class="art-svgwrap">
+        <svg id="artBar" viewBox="0 0 1000 220" role="img" aria-label="保存則の図：総量一定の帯がL(M)とL(D|M)に配分される">
+          <!-- total frame -->
+          <rect x="60" y="52" width="880" height="46" fill="none" stroke="#6b6660" stroke-width="1"/>
+          <rect id="artLM" x="60" y="52" width="130" height="46" fill="#6f9fd8" fill-opacity=".78"/>
+          <rect id="artLDM" x="190" y="52" width="750" height="46" fill="none"/>
+          <line id="artSplit" x1="190" y1="42" x2="190" y2="108" stroke="#ece7db" stroke-width="1.5"/>
+          <text x="60" y="42" fill="#6f9fd8" font-family="var(--sans)" font-size="12" letter-spacing="1">L(M) 記譜＝書かれた</text>
+          <text x="940" y="42" fill="#d95a3c" font-family="var(--sans)" font-size="12" letter-spacing="1" text-anchor="end">L(D|M) 残余＝描かれない一切</text>
+          <text x="500" y="127" fill="#6b6660" font-family="var(--mono)" font-size="11" text-anchor="middle">L(M) + L(D|M) = const ・作業仮説</text>
+
+          <!-- carrier axis: 身体 <-> ファイル -->
+          <line x1="120" y1="176" x2="880" y2="176" stroke="#6b6660" stroke-width="1"/>
+          <text x="120" y="200" fill="#8b857a" font-family="var(--sans)" font-size="11" text-anchor="middle">訓練された身体</text>
+          <text x="880" y="200" fill="#8b857a" font-family="var(--sans)" font-size="11" text-anchor="middle">自己記述するファイル・機械</text>
+          <circle id="artCarrier" cx="150" cy="176" r="7" fill="#cfc8b8"/>
+          <text id="artCarrierLbl" x="150" y="160" fill="#cfc8b8" font-family="var(--sans)" font-size="11" text-anchor="middle" letter-spacing="1">担い手＝身体</text>
+        </svg>
+      </div>
+      <input class="art-range" id="artRange" type="range" min="0" max="4" step="1" value="0" aria-label="表現形式の段階">
+      <div class="art-readout">
+        <span class="lm">L(M) <b id="artVLM">0.15</b></span>
+        <span class="ldm">L(D|M) <b id="artVLDM">0.85</b></span>
+        <span class="tot">総量 <b>1.00</b>（不変）</span>
+      </div>
+      <div class="art-fignote">
+        BIM→CNC は<b>人間デコーダを除去</b>する。ゆえに残余はモデル側へ移るしかなく、ファイルは自己記述的であることを強いられる。
+        ⚠️これは厳密な定理でなく<b>作業仮説</b>——その定式化と測定可能性こそが研究課題（RQ2）。
+        数値（0.15／0.85 等）は総和不変を演繹した測定値ではなく、配分の<b>向きを示す例示</b>にすぎない。
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 分岐：三命題 ================= -->
+  <section class="art-sec" data-sec>
+    <div class="art-h"><b>解凍</b> ／ 一文に前提を足すと三命題へ展開する</div>
+    <p class="art-lead">密度は分岐へ。一文は<b class="art-boku">情報一般</b>の記述命題だ。ここに「<b class="art-boku">建築を事例とする</b>」橋渡し前提を足し、三本の系譜へ展開する——<span class="art-ai">藍＝情報・計算</span>／<span class="art-boku">墨＝記譜・テキスト</span>／<span class="art-shu">朱＝建築・物質・政治</span>。<br>
+    <span style="color:var(--muted);font-size:.9em">展開は等距離でない：<span class="art-boku">T2 は一文のほぼ同義反復（前提＋0）</span>、<span class="art-ai">T1 は追加前提 P1 を要し</span>、<span class="art-shu">T3 は演繹でなく独立の規範公理</span>。下図の枝に付した距離がその差だ。</span></p>
+
+    <div class="art-figframe">
+      <div class="art-svgwrap">
+        <svg id="artBranch" viewBox="0 0 1000 260" role="img" aria-label="一文が三本の枝に分岐する図">
+          <circle cx="120" cy="130" r="6" fill="#ece7db"/>
+          <text x="120" y="108" fill="#8b857a" font-family="var(--sans)" font-size="11" text-anchor="middle" letter-spacing="1">一文（M）</text>
+          <path class="art-br" data-len="820" d="M126,130 C360,130 420,52 900,52" fill="none" stroke="#6f9fd8" stroke-width="1.6"/>
+          <path class="art-br" data-len="800" d="M126,130 C360,130 420,130 900,130" fill="none" stroke="#cfc8b8" stroke-width="1.6"/>
+          <path class="art-br" data-len="820" d="M126,130 C360,130 420,208 900,208" fill="none" stroke="#d95a3c" stroke-width="1.6"/>
+          <text x="545" y="66" fill="#6f9fd8" font-family="var(--mono)" font-size="11" text-anchor="middle" opacity=".85">＋前提 P1</text>
+          <text x="545" y="122" fill="#cfc8b8" font-family="var(--mono)" font-size="11" text-anchor="middle" opacity=".85">＋0（同義反復）</text>
+          <text x="545" y="200" fill="#d95a3c" font-family="var(--mono)" font-size="11" text-anchor="middle" opacity=".85">独立の規範公理</text>
+          <circle cx="900" cy="52" r="5" fill="#6f9fd8"/><text x="915" y="56" fill="#6f9fd8" font-family="var(--mono)" font-size="13">T1</text>
+          <circle cx="900" cy="130" r="5" fill="#cfc8b8"/><text x="915" y="134" fill="#cfc8b8" font-family="var(--mono)" font-size="13">T2</text>
+          <circle cx="900" cy="208" r="5" fill="#d95a3c"/><text x="915" y="212" fill="#d95a3c" font-family="var(--mono)" font-size="13">T3</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="art-props">
+      <div class="art-card t1">
+        <div class="tag">T1</div>
+        <h3>圧縮とデコーダ</h3>
+        <p>図面は圧縮であり、身体は<b class="art-boku">デコーダ</b>（圧縮を解く者）である。図面の簡潔さは図面の手柄でなく、デコーダ側の厚みの関数だ。</p>
+        <div class="drv">導出：一文の語は「<b>担い手</b>（残余を持つ者）」で、デコーダ（解く者）とは別役割。ここに<b>追加前提 P1＝担い手はデコーダを兼ね、その厚みが簡潔さを決める</b>を足して得る。一文からの演繹ではない。</div>
+        <div class="gen">藍 ／ 情報・計算</div>
+      </div>
+      <div class="art-card t2">
+        <div class="tag">T2</div>
+        <h3>記述長の保存則</h3>
+        <p>デジタル化は情報を消さず、<b class="art-boku">保管場所を身体からファイルへ移す</b>。残余は消えず、担い手が移動するだけ。</p>
+        <div class="drv">導出：一文の<b>ほぼ同義反復</b>（追加前提＋0）。三命題のうち演繹的中身はここだけ——密度は一つの言い換えに二つの飛躍を並べて水増ししない。</div>
+        <div class="gen">墨 ／ 記譜・テキスト</div>
+      </div>
+      <div class="art-card t3">
+        <div class="tag">T3</div>
+        <h3>配分の政治</h3>
+        <p>どれだけ記譜せず残すかは、<b class="art-boku">誰がどの身体が残余を引き受けるか</b>についての政治的決定である。</p>
+        <div class="drv">導出：一文「担い手を替えて残る」は<b>記述命題</b>。「配分は選択可能で誰かが負う」を足し、規範命題 T3 を<b>独立の公理</b>として立てる。是→当は演繹しない（ヒューム的断絶）。</div>
+        <div class="gen">朱 ／ 建築・物質・政治</div>
+      </div>
+    </div>
+
+    <div class="art-leg">
+      <span><i style="background:var(--ai)"></i>藍＝情報・計算（JSON, MDL, 計算可能性）</span>
+      <span><i style="background:var(--boku)"></i>墨＝記譜・テキスト（グッドマン, OHCO）</span>
+      <span><i style="background:var(--shu)"></i>朱＝建築・物質・政治（IFC/BIM, ピコン）</span>
+    </div>
+  </section>
+
+  <div class="art-foot">
+    一文 → 三命題 → 五つの研究課題（RQ1記譜密度／RQ2残余の実測／RQ3空白／RQ4スキーマの政治／RQ5対照）。<br>
+    ここは<b>層0＝外観</b>。深く潜るほど、残余を引き受ける<b>個の身体</b>に近づく。 &nbsp;<a class="art-up" href="../index.html" style="font-family:var(--sans)">▲ 浮上</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+  /* ---------- HERO: 畳む→ほどく ---------- */
+  var sent = document.getElementById('artSentence');
+  function playSentence(){
+    sent.classList.remove('art-open');
+    sent.classList.add('art-compressed');
+    setTimeout(function(){
+      sent.classList.remove('art-compressed');
+      sent.classList.add('art-open');
+    }, reduce?10:850);
+  }
+  playSentence();
+  document.getElementById('artReplay').addEventListener('click', playSentence);
+
+  /* highlight kept/lost on hover of sentence */
+  sent.addEventListener('mouseenter', function(){
+    sent.querySelectorAll('.kept').forEach(function(e){e.classList.add('hl')});
+    sent.querySelectorAll('.lost').forEach(function(e){e.classList.add('hl')});
+  });
+  sent.addEventListener('mouseleave', function(){
+    sent.querySelectorAll('.hl').forEach(function(e){e.classList.remove('hl')});
+  });
+
+  /* ---------- 圧縮の図：marks ---------- */
+  var g = document.getElementById('artMarks');
+  var svgNS='http://www.w3.org/2000/svg';
+  var N=140, marks=[];
+  function rand(a,b){return a+Math.random()*(b-a);}
+  for(var i=0;i<N;i++){
+    var x=rand(70,300), y=rand(80,300);
+    var ln=document.createElementNS(svgNS,'line');
+    var ang=rand(-0.5,0.5), len=rand(6,13);
+    ln.setAttribute('x1',x); ln.setAttribute('y1',y);
+    ln.setAttribute('x2',x+len*Math.cos(ang)); ln.setAttribute('y2',y+len*Math.sin(ang));
+    ln.setAttribute('stroke','#cfc8b8');
+    ln.setAttribute('stroke-width', rand(0.7,1.4).toFixed(2));
+    ln.setAttribute('stroke-opacity', rand(0.3,0.75).toFixed(2));
+    ln.style.transition='transform 1.4s cubic-bezier(.2,.7,.2,1), stroke 1.2s, stroke-opacity 1.2s, stroke-dasharray 1s';
+    g.appendChild(ln);
+    var kept = Math.random()<0.2; // 2割だけ記譜へ
+    marks.push({el:ln,x:x,y:y,kept:kept});
+  }
+  function compress(){
+    var mSlot=0;
+    marks.forEach(function(m){
+      if(m.kept){
+        // 記譜Mライン(540..740, y175)へ整列
+        var tx = 540 + (mSlot*7) - m.x; var ty = 175 - m.y;
+        mSlot++;
+        m.el.style.transform='translate('+tx+'px,'+ty+'px)';
+        m.el.setAttribute('stroke','#cfc8b8');
+        m.el.setAttribute('stroke-opacity','0.95');
+      } else {
+        // 残余の溝(y~340..368)へ落下、破線・かすれ
+        var tx2 = rand(90,900) - m.x; var ty2 = rand(336,368) - m.y;
+        m.el.style.transform='translate('+tx2+'px,'+ty2+'px)';
+        m.el.setAttribute('stroke','#6b6660');
+        m.el.setAttribute('stroke-opacity','0.5');
+        m.el.setAttribute('stroke-dasharray','2 3');
+      }
+    });
+    var ml=document.getElementById('artMline'); if(ml) ml.setAttribute('stroke-opacity','0.9');
+  }
+  function resetComp(){
+    marks.forEach(function(m){ m.el.style.transform='none'; });
+  }
+
+  /* ---------- 保存則 slider ---------- */
+  var steps=[
+    {lm:0.15, carrier:'担い手＝訓練された身体'},
+    {lm:0.34, carrier:'担い手＝現場慣習'},
+    {lm:0.53, carrier:'担い手＝標準仕様・職能'},
+    {lm:0.74, carrier:'担い手＝自己記述するファイル'},
+    {lm:0.93, carrier:'担い手＝機械の許容差'}
+  ];
+  var barX=60, barW=880;
+  var rLM=document.getElementById('artLM'), rLDM=document.getElementById('artLDM'),
+      split=document.getElementById('artSplit'), carrier=document.getElementById('artCarrier'),
+      carrierLbl=document.getElementById('artCarrierLbl'),
+      vlm=document.getElementById('artVLM'), vldm=document.getElementById('artVLDM'),
+      range=document.getElementById('artRange');
+  var stepSpans=document.querySelectorAll('#artSteps span');
+  function setStep(i){
+    var s=steps[i]; var lmw=barW*s.lm; var sx=barX+lmw;
+    rLM.setAttribute('width', lmw.toFixed(1));
+    rLDM.setAttribute('x', sx.toFixed(1)); rLDM.setAttribute('width',(barW-lmw).toFixed(1));
+    split.setAttribute('x1',sx.toFixed(1)); split.setAttribute('x2',sx.toFixed(1));
+    vlm.textContent=s.lm.toFixed(2); vldm.textContent=(1-s.lm).toFixed(2);
+    var cx=120+760*(i/4);
+    carrier.setAttribute('cx',cx.toFixed(1));
+    carrierLbl.setAttribute('x',cx.toFixed(1)); carrierLbl.textContent=s.carrier;
+    stepSpans.forEach(function(sp){sp.classList.toggle('on', +sp.dataset.i===i);});
+  }
+  [rLM,rLDM,split,carrier,carrierLbl].forEach(function(e){e.style.transition='all .55s cubic-bezier(.2,.7,.2,1)';});
+  range.addEventListener('input',function(){setStep(+this.value);});
+  stepSpans.forEach(function(sp){sp.addEventListener('click',function(){range.value=sp.dataset.i;setStep(+sp.dataset.i);});});
+  setStep(0);
+
+  /* ---------- branch draw-in ---------- */
+  var brs=document.querySelectorAll('.art-br');
+  brs.forEach(function(p){
+    var len=+p.dataset.len;
+    p.style.strokeDasharray=len; p.style.strokeDashoffset=len;
+    p.style.transition='stroke-dashoffset 1.6s cubic-bezier(.4,.1,.2,1)';
+  });
+  function drawBranch(){ brs.forEach(function(p){p.style.strokeDashoffset=0;}); }
+
+  /* ---------- reveal on scroll ---------- */
+  var secs=document.querySelectorAll('[data-sec]');
+  var comped=false, drawn=false;
+  var io=new IntersectionObserver(function(ents){
+    ents.forEach(function(en){
+      if(en.isIntersecting){
+        en.target.classList.add('art-in');
+        if(en.target.querySelector('#artComp') && !comped){comped=true; setTimeout(compress,300);}
+        if(en.target.querySelector('#artBranch') && !drawn){drawn=true; setTimeout(drawBranch,300);}
+      }
+    });
+  },{threshold:0.25});
+  secs.forEach(function(s){io.observe(s);});
+
+  if(reduce){ compress(); drawBranch(); }
+})();
+</script>
+
+</body>
+</html>
